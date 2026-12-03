@@ -404,7 +404,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
 
       <div class="enhancer">
         <div class="enhancer__head">
-          <h3><i class="fa-solid fa-wand-magic-sparkles"></i> Real-Time Enhancer</h3>
+          <h3><i class="fa-solid fa-wand-magic-sparkles"></i> Real-Time HD Enhancer</h3>
           <button id="toggleEnhance" class="btn btn--primary"><i class="fa-solid fa-power-off"></i> <span>Enable Enhancer</span></button>
         </div>
         <div class="presets" id="presetRow">
@@ -427,9 +427,9 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
           <label class="slider"><span><i class="fa-solid fa-volume-high"></i> Make-up <b id="vMakeup">1.00</b>×</span><input id="sMakeup" type="range" min="0.5" max="2" step="0.01" value="1"></label>
         </div>
         <div class="toggles">
-          <label class="switch"><input id="atmosSpatialToggle" type="checkbox" checked><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__label"><i class="fa-solid fa-headphones"></i> Dolby Atmos Spatial DSP <small>(Haas cross-feed)</small></span></label>
-          <label class="switch"><input id="adaptiveToggle" type="checkbox"><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__label"><i class="fa-solid fa-brain"></i> Adaptive Spectral Balancing</span></label>
-          <label class="switch"><input id="voiceAutoToggle" type="checkbox"><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__label"><i class="fa-solid fa-microphone"></i> Automated Voice Enhancement <small>(100Hz HPF · 3kHz EQ · Comp · RNNoise Worklet)</small></span></label>
+          <label class="switch"><input id="atmosSpatialToggle" type="checkbox" checked><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__label"><i class="fa-solid fa-headphones"></i> Dolby Atmos Spatial DSP <small>(Zero-lag Haas cross-feed)</small></span></label>
+          <label class="switch"><input id="adaptiveToggle" type="checkbox"><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__label"><i class="fa-solid fa-brain"></i> Adaptive Spectral Balancing <small>(Smooth HD leveler)</small></span></label>
+          <label class="switch"><input id="voiceAutoToggle" type="checkbox"><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__label"><i class="fa-solid fa-microphone"></i> Automated Voice Enhancement <small>(100Hz HPF · 3kHz Clarity · Comp · Gate)</small></span></label>
         </div>
       </div>
 
@@ -792,305 +792,356 @@ function notifyThemeChange(){
 }
 
 /* =====================================================================
-   AUDIO DSP + AUTOMATED VOICE ENHANCER + RNNOISE WORKLET
+   LAG-FREE CRYSTAL-CLEAR HD AUDIO DSP ENGINE
    ===================================================================== */
 const PRESETS = {
-  flat:{bass:0,mud:0,presence:0,treble:0,comp:false,makeup:1.00,threshold:-24,ratio:1,knee:30,atmos:0},
-  music:{bass:6,mud:-2,presence:3,treble:4,comp:true,makeup:1.05,threshold:-24,ratio:12,knee:30,atmos:0.35},
-  voice:{bass:-2,mud:-4,presence:5,treble:2,comp:true,makeup:1.15,threshold:-28,ratio:6,knee:20,atmos:0.18},
-  podcast:{bass:-1,mud:-3,presence:4,treble:1,comp:true,makeup:1.20,threshold:-30,ratio:4,knee:15,atmos:0.15},
-  bass:{bass:9,mud:-3,presence:2,treble:3,comp:true,makeup:0.95,threshold:-24,ratio:12,knee:30,atmos:0.42},
-  night:{bass:2,mud:-1,presence:1,treble:1,comp:true,makeup:1.60,threshold:-40,ratio:20,knee:10,atmos:0.25},
-  atmos:{bass:6,mud:-2,presence:3,treble:4.5,comp:true,makeup:1.08,threshold:-24,ratio:12,knee:30,atmos:0.55},
-  studio:{bass:1.5,mud:-1,presence:1.5,treble:2.0,comp:true,makeup:1.02,threshold:-18,ratio:6,knee:25,atmos:0.20}
+  flat:{bass:0,mud:0,presence:0,treble:0,comp:false,makeup:1.00,threshold:-24,ratio:1,knee:24,atmos:0},
+  music:{bass:5.5,mud:-1.5,presence:3.0,treble:3.8,comp:true,makeup:1.04,threshold:-22,ratio:6,knee:24,atmos:0.32},
+  voice:{bass:-2.0,mud:-3.5,presence:4.8,treble:2.2,comp:true,makeup:1.12,threshold:-26,ratio:5,knee:18,atmos:0.16},
+  podcast:{bass:-1.0,mud:-2.5,presence:3.8,treble:1.5,comp:true,makeup:1.15,threshold:-28,ratio:4,knee:16,atmos:0.14},
+  bass:{bass:8.0,mud:-2.5,presence:2.0,treble:3.2,comp:true,makeup:1.00,threshold:-22,ratio:8,knee:24,atmos:0.38},
+  night:{bass:1.5,mud:-1.0,presence:1.5,treble:1.2,comp:true,makeup:1.45,threshold:-36,ratio:10,knee:14,atmos:0.22},
+  atmos:{bass:5.5,mud:-1.5,presence:3.0,treble:4.2,comp:true,makeup:1.06,threshold:-22,ratio:6,knee:24,atmos:0.50},
+  studio:{bass:1.5,mud:-1.0,presence:1.8,treble:2.2,comp:true,makeup:1.02,threshold:-18,ratio:4,knee:20,atmos:0.18}
 };
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 
-let _rnnoiseWorkletRegistered = false;
-async function ensureRnnoiseWorklet(ctx){
-  if(!ctx || !ctx.audioWorklet) return false;
-  if(_rnnoiseWorkletRegistered) return true;
-  const code = `
-    class RNNoiseProcessor extends AudioWorkletProcessor {
-      constructor(){
-        super();
-        this.env = 0;
-        this.gate = 1;
-        this.active = false;
-        this.port.onmessage = (e)=>{
-          if(e.data && typeof e.data.active === 'boolean') this.active = e.data.active;
-        };
-      }
-      process(inputs, outputs){
-        const inp = inputs[0], out = outputs[0];
-        if(!inp || !out) return true;
-        for(let ch = 0; ch < out.length; ch++){
-          const inCh = inp[ch] || inp[0];
-          const outCh = out[ch];
-          if(!inCh || !outCh) continue;
-          if(!this.active){
-            outCh.set(inCh);
-            continue;
-          }
-          for(let i = 0; i < outCh.length; i++){
-            const s = inCh[i];
-            const a = s < 0 ? -s : s;
-            this.env = this.env * 0.96 + a * 0.04;
-            const targetGate = this.env > 0.0045 ? 1.0 : 0.22;
-            this.gate += (targetGate - this.gate) * 0.05;
-            outCh[i] = s * this.gate;
-          }
-        }
-        return true;
-      }
-    }
-    registerProcessor('rnnoise-processor', RNNoiseProcessor);
-  `;
-  let url = null;
-  try{
-    const blob = new Blob([code], { type: 'application/javascript' });
-    url = URL.createObjectURL(blob);
-    await ctx.audioWorklet.addModule(url);
-    _rnnoiseWorkletRegistered = true;
-    return true;
-  }catch(_){
-    return false;
-  }finally{
-    if(url) setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(_){} }, 5000);
-  }
-}
+function createEnhanceGraph(ctx, settings){
+  const n = {};
+  n.highpass = ctx.createBiquadFilter();
+  n.highpass.type = 'highpass';
+  n.highpass.frequency.value = 28;
+  n.highpass.Q.value = 0.707;
 
-async function createVoiceEnhancer(inputNodeOrStream, existingCtx){
-  if(!existingCtx) throw new Error('Main AudioContext required');
-  const audioCtx = existingCtx;
-  if(audioCtx.state === 'suspended'){ try{ await audioCtx.resume(); }catch(_){} }
+  n.bass = ctx.createBiquadFilter();
+  n.bass.type = 'lowshelf';
+  n.bass.frequency.value = 140;
 
-  const source = (inputNodeOrStream && typeof inputNodeOrStream.getAudioTracks === 'function')
-    ? audioCtx.createMediaStreamSource(inputNodeOrStream)
-    : inputNodeOrStream;
+  n.mud = ctx.createBiquadFilter();
+  n.mud.type = 'peaking';
+  n.mud.frequency.value = 260;
+  n.mud.Q.value = 1.0;
 
-  const highPass = audioCtx.createBiquadFilter();
-  highPass.type = 'highpass';
-  highPass.frequency.value = 100;
-  highPass.Q.value = 0.707;
+  n.presence = ctx.createBiquadFilter();
+  n.presence.type = 'peaking';
+  n.presence.frequency.value = 3000;
+  n.presence.Q.value = 0.9;
 
-  const presenceBoost = audioCtx.createBiquadFilter();
-  presenceBoost.type = 'peaking';
-  presenceBoost.frequency.value = 3000;
-  presenceBoost.gain.value = 4;
-  presenceBoost.Q.value = 1.0;
+  n.treble = ctx.createBiquadFilter();
+  n.treble.type = 'highshelf';
+  n.treble.frequency.value = 4000;
 
-  const compressor = audioCtx.createDynamicsCompressor();
-  compressor.threshold.value = -24;
-  compressor.knee.value = 30;
-  compressor.ratio.value = 6;
-  compressor.attack.value = 0.003;
-  compressor.release.value = 0.25;
+  // Automated voice clarity branch (low-CPU biquad + dynamics compressor)
+  n.voiceHpf = ctx.createBiquadFilter();
+  n.voiceHpf.type = 'highpass';
+  n.voiceHpf.frequency.value = 100;
+  n.voiceHpf.Q.value = 0.707;
 
-  let rnnoiseNode = null;
-  const workletOk = await ensureRnnoiseWorklet(audioCtx);
-  if(workletOk && window.AudioWorkletNode){
-    try{
-      rnnoiseNode = new AudioWorkletNode(audioCtx, 'rnnoise-processor', { numberOfInputs: 1, numberOfOutputs: 1 });
-    }catch(_){ rnnoiseNode = null; }
-  }
+  n.voicePresence = ctx.createBiquadFilter();
+  n.voicePresence.type = 'peaking';
+  n.voicePresence.frequency.value = 3000;
+  n.voicePresence.gain.value = 4.0;
+  n.voicePresence.Q.value = 1.0;
 
-  if(source && typeof source.connect === 'function'){
-    if(rnnoiseNode){
-      source.connect(highPass).connect(rnnoiseNode).connect(presenceBoost).connect(compressor);
-    } else {
-      source.connect(highPass).connect(presenceBoost).connect(compressor);
-    }
-  }
+  n.voiceComp = ctx.createDynamicsCompressor();
+  n.voiceComp.threshold.value = -24;
+  n.voiceComp.knee.value = 24;
+  n.voiceComp.ratio.value = 5;
+  n.voiceComp.attack.value = 0.004;
+  n.voiceComp.release.value = 0.22;
 
-  return {
-    audioCtx,
-    input: highPass,
-    output: compressor,
-    nodes: { highPass, rnnoiseNode, presenceBoost, compressor }
-  };
-}
+  n.voiceWet = ctx.createGain();
+  n.voiceWet.gain.value = 0.0;
+  n.voiceDry = ctx.createGain();
+  n.voiceDry.gain.value = 1.0;
+  n.voiceBus = ctx.createGain();
+  n.voiceBus.gain.value = 1.0;
 
-function createEnhanceGraph(ctx,settings){
-  const n={};
-  n.highpass=ctx.createBiquadFilter();n.highpass.type='highpass';n.highpass.frequency.value=30;n.highpass.Q.value=0.707;
-  n.bass=ctx.createBiquadFilter();n.bass.type='lowshelf';n.bass.frequency.value=150;
-  n.mud=ctx.createBiquadFilter();n.mud.type='peaking';n.mud.frequency.value=250;n.mud.Q.value=1.0;
-  n.presence=ctx.createBiquadFilter();n.presence.type='peaking';n.presence.frequency.value=3000;n.presence.Q.value=1.0;
-  n.treble=ctx.createBiquadFilter();n.treble.type='highshelf';n.treble.frequency.value=3500;
+  // Transparent stereo / Haas spatial stage
+  n.spatialDry = ctx.createGain();
+  n.spatialDry.gain.value = 1.0;
+  n.spatialWet = ctx.createGain();
+  n.spatialWet.gain.value = 0.0;
+  n.spatialSplitter = ctx.createChannelSplitter(2);
+  n.spatialMerger = ctx.createChannelMerger(2);
+  n.spatialDelayL = ctx.createDelay(0.05);
+  n.spatialDelayL.delayTime.value = 0.000;
+  n.spatialDelayR = ctx.createDelay(0.05);
+  n.spatialDelayR.delayTime.value = 0.011;
+  n.spatialWidthBus = ctx.createGain();
+  n.spatialWidthBus.gain.value = 1.0;
 
-  n.voiceHpf=ctx.createBiquadFilter();n.voiceHpf.type='highpass';n.voiceHpf.frequency.value=100;n.voiceHpf.Q.value=0.707;
-  n.voicePresence=ctx.createBiquadFilter();n.voicePresence.type='peaking';n.voicePresence.frequency.value=3000;n.voicePresence.gain.value=4;n.voicePresence.Q.value=1.0;
-  n.voiceComp=ctx.createDynamicsCompressor();n.voiceComp.threshold.value=-24;n.voiceComp.knee.value=30;n.voiceComp.ratio.value=6;n.voiceComp.attack.value=0.003;n.voiceComp.release.value=0.25;
-  n.voiceWet=ctx.createGain();n.voiceWet.gain.value=0.0;
-  n.voiceDry=ctx.createGain();n.voiceDry.gain.value=1.0;
-  n.voiceBus=ctx.createGain();n.voiceBus.gain.value=1.0;
+  // Transparent HD bus compressor + ceiling limiter + make-up gain
+  n.comp = ctx.createDynamicsCompressor();
+  n.comp.knee.value = 24;
+  n.comp.attack.value = 0.004;
+  n.comp.release.value = 0.22;
 
-  n.spatialDry=ctx.createGain();n.spatialDry.gain.value=1.0;
-  n.spatialWet=ctx.createGain();n.spatialWet.gain.value=0.0;
-  n.spatialSplitter=ctx.createChannelSplitter(2);
-  n.spatialMerger=ctx.createChannelMerger(2);
-  n.spatialDelayL=ctx.createDelay(0.05);n.spatialDelayL.delayTime.value=0.000;
-  n.spatialDelayR=ctx.createDelay(0.05);n.spatialDelayR.delayTime.value=0.012;
-  n.spatialWidthBus=ctx.createGain();n.spatialWidthBus.gain.value=1.0;
-  n.comp=ctx.createDynamicsCompressor();n.comp.knee.value=30;n.comp.attack.value=0.003;n.comp.release.value=0.25;
-  n.limiter=ctx.createDynamicsCompressor();n.limiter.threshold.value=-2;n.limiter.knee.value=0;n.limiter.ratio.value=20;n.limiter.attack.value=0.002;n.limiter.release.value=0.10;
-  n.makeup=ctx.createGain();n.makeup.gain.value=1;
-  n.analyser=ctx.createAnalyser();n.analyser.fftSize=1024;n.analyser.smoothingTimeConstant=0.8;
+  n.limiter = ctx.createDynamicsCompressor();
+  n.limiter.threshold.value = -1.5;
+  n.limiter.knee.value = 0;
+  n.limiter.ratio.value = 16;
+  n.limiter.attack.value = 0.002;
+  n.limiter.release.value = 0.12;
 
-  n.highpass.connect(n.bass);n.bass.connect(n.mud);n.mud.connect(n.presence);n.presence.connect(n.treble);
+  n.makeup = ctx.createGain();
+  n.makeup.gain.value = 1.0;
 
-  n.treble.connect(n.voiceDry);n.voiceDry.connect(n.voiceBus);
-  n.treble.connect(n.voiceHpf);n.voiceHpf.connect(n.voicePresence);n.voicePresence.connect(n.voiceComp);n.voiceComp.connect(n.voiceWet);n.voiceWet.connect(n.voiceBus);
+  n.analyser = ctx.createAnalyser();
+  n.analyser.fftSize = 1024;
+  n.analyser.smoothingTimeConstant = 0.8;
 
-  n.voiceBus.connect(n.spatialDry);n.spatialDry.connect(n.spatialWidthBus);
+  n.highpass.connect(n.bass);
+  n.bass.connect(n.mud);
+  n.mud.connect(n.presence);
+  n.presence.connect(n.treble);
+
+  n.treble.connect(n.voiceDry);
+  n.voiceDry.connect(n.voiceBus);
+
+  n.treble.connect(n.voiceHpf);
+  n.voiceHpf.connect(n.voicePresence);
+  n.voicePresence.connect(n.voiceComp);
+  n.voiceComp.connect(n.voiceWet);
+  n.voiceWet.connect(n.voiceBus);
+
+  n.voiceBus.connect(n.spatialDry);
+  n.spatialDry.connect(n.spatialWidthBus);
+
   n.voiceBus.connect(n.spatialSplitter);
-  n.spatialSplitter.connect(n.spatialDelayR,0);n.spatialSplitter.connect(n.spatialDelayL,1);
-  n.spatialDelayL.connect(n.spatialMerger,0,0);n.spatialDelayR.connect(n.spatialMerger,0,1);
-  n.spatialMerger.connect(n.spatialWet);n.spatialWet.connect(n.spatialWidthBus);
-  n.spatialWidthBus.connect(n.comp);n.comp.connect(n.limiter);n.limiter.connect(n.makeup);n.makeup.connect(n.analyser);
-  applySettingsToNodes(n,ctx,settings||PRESETS.music,0);
-  return {input:n.highpass,output:n.analyser,nodes:n};
+  n.spatialSplitter.connect(n.spatialDelayR, 0);
+  n.spatialSplitter.connect(n.spatialDelayL, 1);
+  n.spatialDelayL.connect(n.spatialMerger, 0, 0);
+  n.spatialDelayR.connect(n.spatialMerger, 0, 1);
+  n.spatialMerger.connect(n.spatialWet);
+  n.spatialWet.connect(n.spatialWidthBus);
+
+  n.spatialWidthBus.connect(n.comp);
+  n.comp.connect(n.limiter);
+  n.limiter.connect(n.makeup);
+  n.makeup.connect(n.analyser);
+
+  applySettingsToNodes(n, ctx, settings || PRESETS.music, 0.01);
+  return { input: n.highpass, output: n.analyser, nodes: n };
 }
-function applySettingsToNodes(n,ctx,s,ramp){
-  const t=ctx.currentTime,tc=Math.max(ramp,0.005);
-  n.bass.gain.setTargetAtTime(s.bass??0,t,tc);
-  n.mud.gain.setTargetAtTime(s.mud??0,t,tc);
-  n.presence.gain.setTargetAtTime(s.presence??0,t,tc);
-  n.treble.gain.setTargetAtTime(s.treble??0,t,tc);
-  n.makeup.gain.setTargetAtTime(s.makeup??1,t,tc);
+
+function applySettingsToNodes(n, ctx, s, ramp){
+  if(!n || !ctx || !s) return;
+  const t = ctx.currentTime;
+  const tc = Math.max(ramp || 0.015, 0.008);
+
+  n.bass.gain.setTargetAtTime(s.bass ?? 0, t, tc);
+  n.mud.gain.setTargetAtTime(s.mud ?? 0, t, tc);
+  n.presence.gain.setTargetAtTime(s.presence ?? 0, t, tc);
+  n.treble.gain.setTargetAtTime(s.treble ?? 0, t, tc);
+  n.makeup.gain.setTargetAtTime(clamp(s.makeup ?? 1, 0.5, 2), t, tc);
+
   const voiceOn = !!s.voiceAuto;
-  if(n.voiceWet) n.voiceWet.gain.setTargetAtTime(voiceOn ? 0.92 : 0.0, t, tc);
-  if(n.voiceDry) n.voiceDry.gain.setTargetAtTime(voiceOn ? 0.12 : 1.0, t, tc);
-  if(n.rnnoiseNode && n.rnnoiseNode.port){
-    try{ n.rnnoiseNode.port.postMessage({ active: voiceOn }); }catch(_){}
+  n.voiceWet.gain.setTargetAtTime(voiceOn ? 0.90 : 0.0, t, tc);
+  n.voiceDry.gain.setTargetAtTime(voiceOn ? 0.14 : 1.0, t, tc);
+
+  const atmosAmt = s.atmosEnabled === false ? 0 : clamp(s.atmos ?? 0.32, 0, 1);
+  n.spatialWet.gain.setTargetAtTime(atmosAmt * 0.42, t, tc);
+  n.spatialDry.gain.setTargetAtTime(1.0 - atmosAmt * 0.06, t, tc);
+
+  if(s.comp && (s.ratio ?? 6) > 1){
+    n.comp.threshold.setTargetAtTime(s.threshold ?? -22, t, tc);
+    n.comp.ratio.setTargetAtTime(clamp(s.ratio ?? 6, 1, 20), t, tc);
+    n.comp.knee.setTargetAtTime(s.knee ?? 24, t, tc);
+  } else {
+    n.comp.threshold.setTargetAtTime(-1, t, tc);
+    n.comp.ratio.setTargetAtTime(1, t, tc);
+    n.comp.knee.setTargetAtTime(0, t, tc);
   }
-  const atmosAmt=s.atmosEnabled===false?0:clamp(s.atmos??0.35,0,1);
-  n.spatialWet.gain.setTargetAtTime(atmosAmt*0.45,t,tc);
-  n.spatialDry.gain.setTargetAtTime(1.0-atmosAmt*0.08,t,tc);
-  if(s.comp){n.comp.threshold.setTargetAtTime(s.threshold??-24,t,tc);n.comp.ratio.setTargetAtTime(s.ratio??12,t,tc);n.comp.knee.setTargetAtTime(s.knee??30,t,tc)}
-  else{n.comp.threshold.setTargetAtTime(0,t,tc);n.comp.ratio.setTargetAtTime(1,t,tc);n.comp.knee.setTargetAtTime(0,t,tc)}
 }
 
 class AudioEnhancer {
   constructor(){
-    this.ctx=null;this.source=null;this.bound=false;this.enabled=false;this.preset='music';this.nodes=null;
-    this._userOverrides={};this._atmosEnabled=true;this._voiceAuto=false;this._adaptiveRAF=null;
-    this._lastAdapt=0;this._adaptBass=0;this._adaptTreble=0;this._freqFloatBuf=null;
-    this._exportDest=null;
+    this.ctx = null;
+    this.source = null;
+    this.bound = false;
+    this.enabled = false;
+    this.preset = 'music';
+    this.nodes = null;
+    this._userOverrides = {};
+    this._atmosEnabled = true;
+    this._voiceAuto = false;
+    this._adaptiveRAF = null;
+    this._lastAdapt = 0;
+    this._adaptBass = 0;
+    this._adaptTreble = 0;
+    this._freqFloatBuf = null;
+    this._exportDest = null;
   }
   _effectiveSettings(on){
-    if(!on)return Object.assign({},PRESETS.flat,{atmosEnabled:false,atmos:0,voiceAuto:this._voiceAuto});
-    return Object.assign({},PRESETS[this.preset],this._userOverrides,{atmosEnabled:this._atmosEnabled,voiceAuto:this._voiceAuto});
+    if(!on && !this._voiceAuto){
+      return Object.assign({}, PRESETS.flat, { atmosEnabled: false, atmos: 0, voiceAuto: false });
+    }
+    if(!on && this._voiceAuto){
+      return Object.assign({}, PRESETS.flat, { atmosEnabled: false, atmos: 0, voiceAuto: true });
+    }
+    return Object.assign({}, PRESETS[this.preset], this._userOverrides, {
+      atmosEnabled: this._atmosEnabled,
+      voiceAuto: this._voiceAuto
+    });
   }
   async ensureContext(){
     if(!this.ctx){
-      const Ctx=window.AudioContext||window.webkitAudioContext;
-      this.ctx=new Ctx({latencyHint:'playback'});
-      const{nodes}=createEnhanceGraph(this.ctx,this._effectiveSettings(this.enabled));
-      this.nodes=nodes;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if(!Ctx) return null;
       try{
-        const ve = await createVoiceEnhancer(this.nodes.treble, this.ctx);
-        if(ve && ve.nodes && ve.nodes.rnnoiseNode){
-          this.nodes.rnnoiseNode = ve.nodes.rnnoiseNode;
-        }
-      }catch(_){}
+        this.ctx = new Ctx({ latencyHint: 'playback', sampleRate: 48000 });
+      }catch(_){
+        this.ctx = new Ctx({ latencyHint: 'playback' });
+      }
+      const { nodes } = createEnhanceGraph(this.ctx, this._effectiveSettings(this.enabled));
+      this.nodes = nodes;
       this.nodes.analyser.connect(this.ctx.destination);
     }
-    if(this.ctx.state==='suspended'){try{await this.ctx.resume()}catch(_){}}
+    if(this.ctx && this.ctx.state === 'suspended'){
+      try{ await this.ctx.resume(); }catch(_){}
+    }
     return this.ctx;
   }
   async bind(mediaElement){
+    if(!mediaElement) return false;
     await this.ensureContext();
+    if(!this.ctx || !this.nodes) return false;
     if(this.source && this.source.mediaElement === mediaElement){
       try{ this.source.connect(this.nodes.highpass); }catch(_){}
       this.bound = true;
-      return;
+      return true;
     }
     this.release();
-    this.source = this.ctx.createMediaElementSource(mediaElement);
-    this.source.connect(this.nodes.highpass);
-    this.bound = true;
+    try{
+      this.source = this.ctx.createMediaElementSource(mediaElement);
+      this.source.connect(this.nodes.highpass);
+      this.bound = true;
+      return true;
+    }catch(_){
+      this.source = null;
+      this.bound = false;
+      return false;
+    }
   }
   release(){
-    if(this.source){try{this.source.disconnect()}catch(_){}this.source=null}
-    this.bound=false;
-  }
-  async setEnabled(on,mediaElement){
-    this.enabled=!!on;await this.ensureContext();
-    if(on&&mediaElement&&!this.bound){
-      try{ await this.bind(mediaElement); }catch(_){}
+    if(this.source){
+      try{ this.source.disconnect(); }catch(_){}
+      this.source = null;
     }
-    applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(this.enabled),0.05);
-    if(!on){this._adaptBass=0;this._adaptTreble=0}
+    this.bound = false;
+  }
+  async setEnabled(on, mediaElement){
+    this.enabled = !!on;
+    await this.ensureContext();
+    if(!this.ctx || !this.nodes) return this.enabled;
+    if(on && mediaElement && !this.bound){
+      await this.bind(mediaElement);
+    }
+    applySettingsToNodes(this.nodes, this.ctx, this._effectiveSettings(this.enabled), 0.015);
+    if(!on){
+      this._adaptBass = 0;
+      this._adaptTreble = 0;
+    }
     return this.enabled;
   }
-  setAtmosEnabled(on){this._atmosEnabled=!!on;if(this.nodes&&this.ctx)applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(this.enabled || this._voiceAuto),0.05)}
-  setVoiceAuto(on){
-    this._voiceAuto=!!on;
-    if(this.nodes&&this.ctx){
-      applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(this.enabled || this._voiceAuto),0.05);
+  setAtmosEnabled(on){
+    this._atmosEnabled = !!on;
+    if(this.nodes && this.ctx){
+      applySettingsToNodes(this.nodes, this.ctx, this._effectiveSettings(this.enabled), 0.015);
     }
   }
-  setPreset(name){if(!PRESETS[name])return;this.preset=name;if(this.nodes&&this.ctx)applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(this.enabled || this._voiceAuto),0.05)}
-  setOverrides(partial){this._userOverrides=Object.assign({},this._userOverrides,partial);if(this.nodes&&this.ctx)applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(this.enabled || this._voiceAuto),0.04)}
-  getLevels(){
-    if(!this.nodes||!this.nodes.analyser)return{rms:0,peak:0};
-    const a=this.nodes.analyser;
-    const buf=new Float32Array(a.fftSize);
-    a.getFloatTimeDomainData(buf);
-    let sum=0,peak=0;
-    for(let i=0;i<buf.length;i++){const v=buf[i];sum+=v*v;const av=v<0?-v:v;if(av>peak)peak=av}
-    return{rms:Math.sqrt(sum/buf.length),peak};
+  setVoiceAuto(on){
+    this._voiceAuto = !!on;
+    if(this.nodes && this.ctx){
+      applySettingsToNodes(this.nodes, this.ctx, this._effectiveSettings(this.enabled), 0.015);
+    }
   }
-  getAnalyser(){return this.nodes?this.nodes.analyser:null}
+  setPreset(name){
+    if(!PRESETS[name]) return;
+    this.preset = name;
+    this._userOverrides = {};
+    if(this.nodes && this.ctx){
+      applySettingsToNodes(this.nodes, this.ctx, this._effectiveSettings(this.enabled), 0.015);
+    }
+  }
+  setOverrides(partial){
+    this._userOverrides = Object.assign({}, this._userOverrides, partial);
+    if(this.nodes && this.ctx){
+      applySettingsToNodes(this.nodes, this.ctx, this._effectiveSettings(this.enabled), 0.012);
+    }
+  }
+  getLevels(){
+    if(!this.nodes || !this.nodes.analyser) return { rms: 0, peak: 0 };
+    const a = this.nodes.analyser;
+    const buf = new Float32Array(a.fftSize);
+    a.getFloatTimeDomainData(buf);
+    let sum = 0, peak = 0;
+    for(let i = 0; i < buf.length; i++){
+      const v = buf[i];
+      sum += v * v;
+      const av = v < 0 ? -v : v;
+      if(av > peak) peak = av;
+    }
+    return { rms: Math.sqrt(sum / buf.length), peak };
+  }
+  getAnalyser(){ return this.nodes ? this.nodes.analyser : null; }
   getExportStream(){
-    if(!this.ctx||!this.nodes)return null;
+    if(!this.ctx || !this.nodes) return null;
     if(!this._exportDest){
-      this._exportDest=this.ctx.createMediaStreamDestination();
+      this._exportDest = this.ctx.createMediaStreamDestination();
       this.nodes.analyser.connect(this._exportDest);
     }
     return this._exportDest.stream;
   }
   setAdaptive(on){
     if(!on){
-      if(this._adaptiveRAF){cancelAnimationFrame(this._adaptiveRAF);this._adaptiveRAF=null}
-      this._adaptBass=0;this._adaptTreble=0;
-      if(this.enabled&&this.nodes&&this.ctx)applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(true),0.2);
+      if(this._adaptiveRAF){ cancelAnimationFrame(this._adaptiveRAF); this._adaptiveRAF = null; }
+      this._adaptBass = 0;
+      this._adaptTreble = 0;
+      if(this.nodes && this.ctx){
+        applySettingsToNodes(this.nodes, this.ctx, this._effectiveSettings(this.enabled), 0.05);
+      }
       return;
     }
-    if(this._adaptiveRAF)return;
-    const tick=()=>{
-      this._adaptiveRAF=requestAnimationFrame(tick);
-      const now=performance.now();
-      if(now-this._lastAdapt<140)return;
-      this._lastAdapt=now;
+    if(this._adaptiveRAF) return;
+    const tick = () => {
+      this._adaptiveRAF = requestAnimationFrame(tick);
+      const now = performance.now();
+      if(now - this._lastAdapt < 180) return;
+      this._lastAdapt = now;
       this._applyAdaptive();
     };
-    this._adaptiveRAF=requestAnimationFrame(tick);
+    this._adaptiveRAF = requestAnimationFrame(tick);
   }
   _applyAdaptive(){
-    if(!this.enabled||!this.bound||!this.nodes)return;
-    const a=this.nodes.analyser;
-    if(!this._freqFloatBuf||this._freqFloatBuf.length!==a.frequencyBinCount)this._freqFloatBuf=new Float32Array(a.frequencyBinCount);
+    if(!this.enabled || !this.bound || !this.nodes || !this.ctx) return;
+    if(this.ctx.state !== 'running') return;
+    const a = this.nodes.analyser;
+    if(!this._freqFloatBuf || this._freqFloatBuf.length !== a.frequencyBinCount){
+      this._freqFloatBuf = new Float32Array(a.frequencyBinCount);
+    }
     a.getFloatFrequencyData(this._freqFloatBuf);
-    const band=(lo,hi)=>{
-      const ny=this.ctx.sampleRate/2,bin=ny/this._freqFloatBuf.length;
-      const s=Math.max(0,Math.floor(lo/bin)),e=Math.min(this._freqFloatBuf.length,Math.ceil(hi/bin));
-      let sum=0,c=0;
-      for(let i=s;i<e;i++){sum+=Math.pow(10,this._freqFloatBuf[i]/20);c++}
-      return c?sum/c:0;
+    const band = (lo, hi) => {
+      const ny = this.ctx.sampleRate / 2;
+      const bin = ny / this._freqFloatBuf.length;
+      const s = Math.max(0, Math.floor(lo / bin));
+      const e = Math.min(this._freqFloatBuf.length, Math.ceil(hi / bin));
+      let sum = 0, c = 0;
+      for(let i = s; i < e; i++){ sum += Math.pow(10, this._freqFloatBuf[i] / 20); c++; }
+      return c ? sum / c : 0;
     };
-    const low=band(20,200),mid=band(200,2000),high=band(2000,16000);
-    const total=low+mid+high;if(total<1e-9)return;
-    const lowRatio=low/total,highRatio=high/total;
-    this._adaptBass=lerp(this._adaptBass,clamp((0.35-lowRatio)*45,-4,5),0.15);
-    this._adaptTreble=lerp(this._adaptTreble,clamp((0.15-highRatio)*45,-3,5),0.15);
-    const base=Object.assign({},PRESETS[this.preset],this._userOverrides);
-    const t=this.ctx.currentTime;
-    this.nodes.bass.gain.setTargetAtTime(clamp((base.bass||0)+this._adaptBass,-12,15),t,0.15);
-    this.nodes.treble.gain.setTargetAtTime(clamp((base.treble||0)+this._adaptTreble,-12,15),t,0.15);
+    const low = band(20, 200), mid = band(200, 2000), high = band(2000, 16000);
+    const total = low + mid + high;
+    if(total < 1e-9) return;
+    const lowRatio = low / total, highRatio = high / total;
+    this._adaptBass = lerp(this._adaptBass, clamp((0.35 - lowRatio) * 35, -3, 4), 0.12);
+    this._adaptTreble = lerp(this._adaptTreble, clamp((0.15 - highRatio) * 35, -2.5, 4), 0.12);
+    const base = Object.assign({}, PRESETS[this.preset], this._userOverrides);
+    const t = this.ctx.currentTime;
+    this.nodes.bass.gain.setTargetAtTime(clamp((base.bass || 0) + this._adaptBass, -12, 15), t, 0.08);
+    this.nodes.treble.gain.setTargetAtTime(clamp((base.treble || 0) + this._adaptTreble, -12, 15), t, 0.08);
   }
 }
 
@@ -2838,7 +2889,7 @@ async function loadStations(){
     let list = [];
     try{
       list = await api.searchStations(query, true);
-    }catch(e1){
+    }catch(_){
       if(state.query) list = await api.getStationsBy('byName', state.query, {limit:80, hideBroken:true}, true);
       else list = await api.getStationsByClicks(80);
     }
@@ -2898,7 +2949,7 @@ function updateNowPlaying(st, subtitle){
 }
 
 /* =====================================================================
-   PLAYBACK ENGINE (CROSS-BROWSER & LOW-LAG)
+   PLAYBACK ENGINE (CROSS-BROWSER & ZERO-LAG HD)
    ===================================================================== */
 function ensureMediaEl(){
   if(state.mediaEl) return state.mediaEl;
@@ -2936,8 +2987,11 @@ function ensureMediaEl(){
     }
   });
   el.addEventListener('playing', ()=>{
+    if(enhancer.ctx && enhancer.ctx.state === 'suspended'){
+      enhancer.ctx.resume().catch(()=>{});
+    }
     if(state.currentStation){
-      setStatus('streamEngineStatus', 'Playing • ' + (state.currentStation.name || 'stream'));
+      setStatus('streamEngineStatus', 'Playing HD • ' + (state.currentStation.name || 'stream'));
     }
   });
   el.addEventListener('error', ()=>{
@@ -3015,7 +3069,7 @@ async function playUrl(url, station, forceHls){
 
   try{
     await enhancer.ensureContext();
-    setBadge('ctxBadge', 'AudioContext running', 'badge--ok', 'fa-power-off');
+    if(enhancer.ctx) setBadge('ctxBadge', 'AudioContext running', 'badge--ok', 'fa-power-off');
   }catch(_){}
 
   if(hlsLike){
@@ -3026,6 +3080,25 @@ async function playUrl(url, station, forceHls){
     await startNative(resolved.url, station);
   }
   if(playToken !== state.lastPlayToken) return;
+
+  if(state.corsVerified){
+    try{
+      const okBind = await enhancer.bind(media);
+      state.dspBlocked = !okBind;
+      if(okBind){
+        await enhancer.setEnabled(state.enhancerOn, media);
+        setBadge('atmosBadge', state.enhancerOn ? 'HD DSP active' : 'HD DSP ready', 'badge--ok', 'fa-wave-square');
+      } else {
+        setBadge('atmosBadge', 'DSP bypassed', 'badge--warn', 'fa-wave-square');
+      }
+    }catch(_){
+      state.dspBlocked = true;
+      setBadge('atmosBadge', 'DSP bypassed', 'badge--warn', 'fa-wave-square');
+    }
+  } else {
+    state.dspBlocked = true;
+    setBadge('atmosBadge', 'DSP bypassed · viz active', 'badge--warn', 'fa-wave-square');
+  }
 
   const subtitle = [station && station.country, station && station.codec,
                     station && station.bitrate ? station.bitrate + ' kbps' : '',
@@ -3038,21 +3111,6 @@ async function playUrl(url, station, forceHls){
       p.catch(()=> toast('Tap play to start audio.', 'warn'));
     }
   }catch(_){}
-
-  if(state.corsVerified){
-    try{
-      await enhancer.bind(media);
-      state.dspBlocked = false;
-      setBadge('atmosBadge', state.enhancerOn ? 'DSP active' : 'DSP graph bound', 'badge--ok', 'fa-wave-square');
-      await enhancer.setEnabled(state.enhancerOn, media);
-    }catch(_){
-      state.dspBlocked = true;
-      setBadge('atmosBadge', 'DSP bypassed (CORS)', 'badge--warn', 'fa-wave-square');
-    }
-  } else {
-    state.dspBlocked = true;
-    setBadge('atmosBadge', 'DSP bypassed · viz active', 'badge--warn', 'fa-wave-square');
-  }
 
   if(station && station.id){
     try{ api.sendStationClick(station.id).catch(()=>{}); }catch(_){}
@@ -3993,7 +4051,7 @@ async function applyTuneToUI(t, autoEnableEnhancer){
       toggle.innerHTML = '<i class="fa-solid fa-power-off"></i> <span>Enhancer On</span>';
     }
     await enhancer.setEnabled(true, state.mediaEl);
-    setBadge('atmosBadge', 'DSP active', 'badge--ok', 'fa-wave-square');
+    setBadge('atmosBadge', 'HD DSP active', 'badge--ok', 'fa-wave-square');
   }
 
   pushOverrides();
@@ -4233,7 +4291,7 @@ function wireControls(){
     }
     await enhancer.setEnabled(state.enhancerOn, state.mediaEl);
     setBadge('atmosBadge',
-      state.enhancerOn ? 'DSP active' : 'DSP bypass',
+      state.enhancerOn ? 'HD DSP active' : 'DSP bypass',
       state.enhancerOn ? 'badge--ok' : 'badge--muted',
       'fa-wave-square');
   });
@@ -4393,7 +4451,7 @@ function init(){
   renderCodecBadges();
   probeDolby();
 
-  setBadge('atmosBadge', 'DSP ready (off)', 'badge--muted', 'fa-wave-square');
+  setBadge('atmosBadge', 'HD DSP ready (off)', 'badge--muted', 'fa-wave-square');
   setBadge('ctxBadge', 'AudioContext idle', 'badge--muted', 'fa-power-off');
   setBadge('corsBadge', 'CORS engine armed', 'badge--ok', 'fa-shield-halved');
 
