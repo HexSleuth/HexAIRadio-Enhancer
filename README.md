@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Animated Typing SVG Header -->
-<a href="https://hexsleuth.github.io/HexRadio-Enhancer/">
+<a href="https://hexsleuth.github.io/HexAIRadio-Enhancer/">
   <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=28&duration=3000&pause=1000&color=38BDF8&center=true&vCenter=true&multiline=true&repeat=true&width=600&height=90&lines=HexRadio-Enhancer+%F0%9F%8E%A7;AtmosForge+Studio+%26+Real-Time+DSP" alt="HexRadio-Enhancer Animated Header" />
 </a>
 
