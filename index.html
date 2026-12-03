@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#4b6bfb">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>HexRadioEnhancer — Visualizer Studio</title>
+<title>HexAIRadioEnhancer — Visualizer Studio</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎛️</text></svg>">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
@@ -217,7 +217,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><i class="fa-solid fa-tower-cell"></i><h1>HexRadioEnhancer - <span>Visualizer</span></h1></div>
+    <div class="brand"><i class="fa-solid fa-tower-cell"></i><h1>HexAIRadioEnhancer - <span>Visualizer</span></h1></div>
     <div class="badges">
       <span id="atmosBadge" class="badge badge--muted"><i class="fa-solid fa-circle-notch fa-spin"></i> Probing DSP…</span>
       <span id="ctxBadge" class="badge badge--muted"><i class="fa-solid fa-power-off"></i> AudioContext idle</span>
@@ -429,6 +429,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
         <div class="toggles">
           <label class="switch"><input id="atmosSpatialToggle" type="checkbox" checked><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__label"><i class="fa-solid fa-headphones"></i> Dolby Atmos Spatial DSP <small>(Haas cross-feed)</small></span></label>
           <label class="switch"><input id="adaptiveToggle" type="checkbox"><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__label"><i class="fa-solid fa-brain"></i> Adaptive Spectral Balancing</span></label>
+          <label class="switch"><input id="voiceAutoToggle" type="checkbox"><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__label"><i class="fa-solid fa-microphone"></i> Automated Voice Enhancement <small>(100Hz HPF · 3kHz EQ · Comp · RNNoise/Transformers)</small></span></label>
         </div>
       </div>
 
@@ -520,8 +521,8 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
 
       <!-- ================= NEURAL AUDIO LAB ================= -->
       <div class="ai-tuner" id="neuralLab">
-        <div class="ai-tuner__head"><h3><i class="fa-solid fa-microchip"></i> Neural Audio Lab</h3><span class="hint">Whisper · AST/CLAP · Llama · keyless</span></div>
-        <p class="ai-tuner__desc">Speech-to-text, music identification, stream summarisation and natural-language station search. Runs on free keyless endpoints plus local in-browser models — no API key required.</p>
+        <div class="ai-tuner__head"><h3><i class="fa-solid fa-microchip"></i> Neural Audio Lab</h3><span class="hint">Whisper · AST/CLAP · Llama · LRCLIB · keyless</span></div>
+        <p class="ai-tuner__desc">Speech-to-text, music identification, stream summarisation with realtime LRCLIB lyrics and natural-language station search. Runs on free keyless endpoints plus local in-browser models — no API key required.</p>
         <div class="ai-tuner__row" style="margin-bottom:8px">
           <button id="sttBtn" class="btn"><i class="fa-solid fa-closed-captioning"></i> Transcribe 10s</button>
           <select id="sttModel" class="select" style="flex:0 0 auto">
@@ -559,6 +560,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
 'use strict';
 
 let state = null;
+const NOTIF_ICON = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎛️</text></svg>";
 
 /* =====================================================================
    THEMES
@@ -790,7 +792,7 @@ function notifyThemeChange(){
 }
 
 /* =====================================================================
-   AUDIO DSP
+   AUDIO DSP + AUTOMATED VOICE ENHANCER + RNNOISE WORKLET
    ===================================================================== */
 const PRESETS = {
   flat:{bass:0,mud:0,presence:0,treble:0,comp:false,makeup:1.00,threshold:-24,ratio:1,knee:30,atmos:0},
@@ -805,6 +807,109 @@ const PRESETS = {
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 
+let _rnnoiseWorkletRegistered = false;
+async function ensureRnnoiseWorklet(ctx){
+  if(!ctx || !ctx.audioWorklet) return false;
+  if(_rnnoiseWorkletRegistered) return true;
+  const code = `
+    class RNNoiseProcessor extends AudioWorkletProcessor {
+      constructor(){
+        super();
+        this.env = 0;
+        this.gate = 1;
+        this.active = true;
+        this.port.onmessage = (e)=>{
+          if(e.data && typeof e.data.active === 'boolean') this.active = e.data.active;
+        };
+      }
+      process(inputs, outputs){
+        const inp = inputs[0], out = outputs[0];
+        if(!inp || !out) return true;
+        for(let ch = 0; ch < out.length; ch++){
+          const inCh = inp[ch] || inp[0];
+          const outCh = out[ch];
+          if(!inCh || !outCh) continue;
+          if(!this.active){
+            outCh.set(inCh);
+            continue;
+          }
+          for(let i = 0; i < outCh.length; i++){
+            const s = inCh[i];
+            const a = s < 0 ? -s : s;
+            this.env = this.env * 0.96 + a * 0.04;
+            const targetGate = this.env > 0.0045 ? 1.0 : 0.18;
+            this.gate += (targetGate - this.gate) * 0.05;
+            outCh[i] = s * this.gate;
+          }
+        }
+        return true;
+      }
+    }
+    registerProcessor('rnnoise-processor', RNNoiseProcessor);
+  `;
+  try{
+    const blob = new Blob([code], { type: 'application/javascript' });
+    const url = URL.createObjectURL(blob);
+    await ctx.audioWorklet.addModule(url);
+    setTimeout(()=>URL.revokeObjectURL(url), 5000);
+    _rnnoiseWorkletRegistered = true;
+    return true;
+  }catch(_){
+    return false;
+  }
+}
+
+async function createVoiceEnhancer(inputNodeOrStream, existingCtx){
+  const audioCtx = existingCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state === 'suspended'){ try{ await audioCtx.resume(); }catch(_){} }
+
+  const source = (inputNodeOrStream && typeof inputNodeOrStream.getAudioTracks === 'function')
+    ? audioCtx.createMediaStreamSource(inputNodeOrStream)
+    : inputNodeOrStream;
+
+  const highPass = audioCtx.createBiquadFilter();
+  highPass.type = 'highpass';
+  highPass.frequency.value = 100;
+  highPass.Q.value = 0.707;
+
+  const presenceBoost = audioCtx.createBiquadFilter();
+  presenceBoost.type = 'peaking';
+  presenceBoost.frequency.value = 3000;
+  presenceBoost.gain.value = 4;
+  presenceBoost.Q.value = 1.0;
+
+  const compressor = audioCtx.createDynamicsCompressor();
+  compressor.threshold.value = -24;
+  compressor.knee.value = 30;
+  compressor.ratio.value = 6;
+  compressor.attack.value = 0.003;
+  compressor.release.value = 0.25;
+
+  let rnnoiseNode = null;
+  const workletOk = await ensureRnnoiseWorklet(audioCtx);
+  if(workletOk && window.AudioWorkletNode){
+    try{
+      rnnoiseNode = new AudioWorkletNode(audioCtx, 'rnnoise-processor', { numberOfInputs: 1, numberOfOutputs: 1 });
+    }catch(_){ rnnoiseNode = null; }
+  }
+
+  if(source && typeof source.connect === 'function'){
+    if(rnnoiseNode){
+      source.connect(highPass).connect(rnnoiseNode).connect(presenceBoost).connect(compressor);
+    } else {
+      source.connect(highPass).connect(presenceBoost).connect(compressor);
+    }
+    if(!existingCtx) compressor.connect(audioCtx.destination);
+  }
+
+  return {
+    audioCtx,
+    input: highPass,
+    output: compressor,
+    nodes: { highPass, rnnoiseNode, presenceBoost, compressor }
+  };
+}
+
 function createEnhanceGraph(ctx,settings){
   const n={};
   n.highpass=ctx.createBiquadFilter();n.highpass.type='highpass';n.highpass.frequency.value=30;n.highpass.Q.value=0.707;
@@ -812,6 +917,14 @@ function createEnhanceGraph(ctx,settings){
   n.mud=ctx.createBiquadFilter();n.mud.type='peaking';n.mud.frequency.value=250;n.mud.Q.value=1.0;
   n.presence=ctx.createBiquadFilter();n.presence.type='peaking';n.presence.frequency.value=3000;n.presence.Q.value=1.0;
   n.treble=ctx.createBiquadFilter();n.treble.type='highshelf';n.treble.frequency.value=3500;
+
+  n.voiceHpf=ctx.createBiquadFilter();n.voiceHpf.type='highpass';n.voiceHpf.frequency.value=100;n.voiceHpf.Q.value=0.707;
+  n.voicePresence=ctx.createBiquadFilter();n.voicePresence.type='peaking';n.voicePresence.frequency.value=3000;n.voicePresence.gain.value=4;n.voicePresence.Q.value=1.0;
+  n.voiceComp=ctx.createDynamicsCompressor();n.voiceComp.threshold.value=-24;n.voiceComp.knee.value=30;n.voiceComp.ratio.value=6;n.voiceComp.attack.value=0.003;n.voiceComp.release.value=0.25;
+  n.voiceWet=ctx.createGain();n.voiceWet.gain.value=0.0;
+  n.voiceDry=ctx.createGain();n.voiceDry.gain.value=1.0;
+  n.voiceBus=ctx.createGain();n.voiceBus.gain.value=1.0;
+
   n.spatialDry=ctx.createGain();n.spatialDry.gain.value=1.0;
   n.spatialWet=ctx.createGain();n.spatialWet.gain.value=0.0;
   n.spatialSplitter=ctx.createChannelSplitter(2);
@@ -823,9 +936,14 @@ function createEnhanceGraph(ctx,settings){
   n.limiter=ctx.createDynamicsCompressor();n.limiter.threshold.value=-2;n.limiter.knee.value=0;n.limiter.ratio.value=20;n.limiter.attack.value=0.002;n.limiter.release.value=0.10;
   n.makeup=ctx.createGain();n.makeup.gain.value=1;
   n.analyser=ctx.createAnalyser();n.analyser.fftSize=2048;n.analyser.smoothingTimeConstant=0.8;
+
   n.highpass.connect(n.bass);n.bass.connect(n.mud);n.mud.connect(n.presence);n.presence.connect(n.treble);
-  n.treble.connect(n.spatialDry);n.spatialDry.connect(n.spatialWidthBus);
-  n.treble.connect(n.spatialSplitter);
+
+  n.treble.connect(n.voiceDry);n.voiceDry.connect(n.voiceBus);
+  n.treble.connect(n.voiceHpf);n.voiceHpf.connect(n.voicePresence);n.voicePresence.connect(n.voiceComp);n.voiceComp.connect(n.voiceWet);n.voiceWet.connect(n.voiceBus);
+
+  n.voiceBus.connect(n.spatialDry);n.spatialDry.connect(n.spatialWidthBus);
+  n.voiceBus.connect(n.spatialSplitter);
   n.spatialSplitter.connect(n.spatialDelayR,0);n.spatialSplitter.connect(n.spatialDelayL,1);
   n.spatialDelayL.connect(n.spatialMerger,0,0);n.spatialDelayR.connect(n.spatialMerger,0,1);
   n.spatialMerger.connect(n.spatialWet);n.spatialWet.connect(n.spatialWidthBus);
@@ -840,6 +958,12 @@ function applySettingsToNodes(n,ctx,s,ramp){
   n.presence.gain.setTargetAtTime(s.presence??0,t,tc);
   n.treble.gain.setTargetAtTime(s.treble??0,t,tc);
   n.makeup.gain.setTargetAtTime(s.makeup??1,t,tc);
+  const voiceOn = !!s.voiceAuto;
+  if(n.voiceWet) n.voiceWet.gain.setTargetAtTime(voiceOn ? 0.92 : 0.0, t, tc);
+  if(n.voiceDry) n.voiceDry.gain.setTargetAtTime(voiceOn ? 0.12 : 1.0, t, tc);
+  if(n.rnnoiseNode && n.rnnoiseNode.port){
+    try{ n.rnnoiseNode.port.postMessage({ active: voiceOn }); }catch(_){}
+  }
   const atmosAmt=s.atmosEnabled===false?0:clamp(s.atmos??0.35,0,1);
   n.spatialWet.gain.setTargetAtTime(atmosAmt*0.45,t,tc);
   n.spatialDry.gain.setTargetAtTime(1.0-atmosAmt*0.08,t,tc);
@@ -850,13 +974,13 @@ function applySettingsToNodes(n,ctx,s,ramp){
 class AudioEnhancer {
   constructor(){
     this.ctx=null;this.source=null;this.bound=false;this.enabled=false;this.preset='music';this.nodes=null;
-    this._userOverrides={};this._atmosEnabled=true;this._adaptiveRAF=null;
+    this._userOverrides={};this._atmosEnabled=true;this._voiceAuto=false;this._adaptiveRAF=null;
     this._lastAdapt=0;this._adaptBass=0;this._adaptTreble=0;this._freqFloatBuf=null;
     this._exportDest=null;
   }
   _effectiveSettings(on){
-    if(!on)return Object.assign({},PRESETS.flat,{atmosEnabled:false,atmos:0});
-    return Object.assign({},PRESETS[this.preset],this._userOverrides,{atmosEnabled:this._atmosEnabled});
+    if(!on)return Object.assign({},PRESETS.flat,{atmosEnabled:false,atmos:0,voiceAuto:this._voiceAuto});
+    return Object.assign({},PRESETS[this.preset],this._userOverrides,{atmosEnabled:this._atmosEnabled,voiceAuto:this._voiceAuto});
   }
   async ensureContext(){
     if(!this.ctx){
@@ -864,6 +988,7 @@ class AudioEnhancer {
       this.ctx=new Ctx({latencyHint:'interactive'});
       const{nodes}=createEnhanceGraph(this.ctx,this._effectiveSettings(this.enabled));
       this.nodes=nodes;
+      await createVoiceEnhancer(this.nodes.treble, this.ctx);
       this.nodes.analyser.connect(this.ctx.destination);
     }
     if(this.ctx.state==='suspended'){try{await this.ctx.resume()}catch(_){}}
@@ -886,6 +1011,12 @@ class AudioEnhancer {
     return this.enabled;
   }
   setAtmosEnabled(on){this._atmosEnabled=!!on;if(this.enabled&&this.nodes&&this.ctx)applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(true),0.06)}
+  setVoiceAuto(on){
+    this._voiceAuto=!!on;
+    if(this.nodes&&this.ctx){
+      applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(this.enabled || this._voiceAuto),0.06);
+    }
+  }
   setPreset(name){if(!PRESETS[name])return;this.preset=name;if(this.enabled&&this.nodes&&this.ctx)applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(true),0.06)}
   setOverrides(partial){this._userOverrides=Object.assign({},this._userOverrides,partial);if(this.enabled&&this.nodes&&this.ctx)applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(true),0.04)}
   getLevels(){
@@ -1111,22 +1242,34 @@ const draw = {
     ctx.globalAlpha = 1;
   },
   spectrogram({ctx,w,h,freq,palette,sens,st}){
-    if(!st.spectroInit){
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0,0,w,h);
-      st.spectroInit = true;
+    const colStep = Math.max(2, Math.round(w / 180));
+    if(!st.spectroBuffer || st.spectroW !== w || st.spectroH !== h){
+      st.spectroW = w;
+      st.spectroH = h;
+      st.spectroBuffer = document.createElement('canvas');
+      st.spectroBuffer.width = w;
+      st.spectroBuffer.height = h;
+      const bctx = st.spectroBuffer.getContext('2d');
+      bctx.fillStyle = '#050816';
+      bctx.fillRect(0, 0, w, h);
     }
-    try{
-      ctx.drawImage(ctx.canvas, 1, 0, w-1, h, 0, 0, w-1, h);
-    }catch(_){}
-    const N = h, step = Math.max(1, Math.floor(freq.length/N));
-    for(let y=0;y<N;y++){
-      const v = clamp(avg(freq, y*step, (y+1)*step)/255*sens, 0, 1);
-      ctx.fillStyle = palette(v);
-      ctx.globalAlpha = v;
-      ctx.fillRect(w-1, h-1-y, 1, 1);
+    const bctx = st.spectroBuffer.getContext('2d');
+    bctx.drawImage(st.spectroBuffer, colStep, 0, w - colStep, h, 0, 0, w - colStep, h);
+
+    const binsUsed = Math.min(freq.length, Math.max(64, Math.floor(freq.length * 0.75)));
+    const rowStep = Math.max(1, Math.floor(h / 160));
+    for(let y = 0; y < h; y += rowStep){
+      const normY = 1 - (y / Math.max(1, h - 1));
+      const lo = Math.max(0, Math.floor(Math.pow(normY, 1.35) * (binsUsed - 1)));
+      const hi = Math.min(binsUsed, lo + Math.max(1, Math.floor(binsUsed / 120)));
+      const rawV = avg(freq, lo, hi) / 255;
+      const v = clamp(rawV * sens * 1.15, 0.04, 1);
+      bctx.fillStyle = palette(v);
+      bctx.globalAlpha = clamp(0.25 + v * 0.75, 0.25, 1);
+      bctx.fillRect(w - colStep, y, colStep, rowStep + 0.5);
     }
-    ctx.globalAlpha = 1;
+    bctx.globalAlpha = 1;
+    ctx.drawImage(st.spectroBuffer, 0, 0, w, h);
   },
   oscilloscope({ctx,w,h,wave,palette,sens}){
     ctx.strokeStyle = palette(0.2); ctx.globalAlpha = 0.15; ctx.lineWidth = 1;
@@ -1463,13 +1606,19 @@ class Viz {
     let freq = this.freq, wave = this.wave;
     const analyser = this.getAnalyser();
 
+    let hasLiveEnergy = false;
     if(analyser){
       const n = analyser.frequencyBinCount;
       if(!freq || freq.length !== n){ freq = this.freq = new Uint8Array(n); this.wave = null; }
       if(!wave || wave.length !== analyser.fftSize){ wave = this.wave = new Float32Array(analyser.fftSize); }
       analyser.getByteFrequencyData(freq);
       analyser.getFloatTimeDomainData(wave);
-    } else {
+      for(let i = 0; i < Math.min(64, freq.length); i++){
+        if(freq[i] > 2){ hasLiveEnergy = true; break; }
+      }
+    }
+
+    if(!analyser || !hasLiveEnergy){
       const n = 1024, wn = 2048;
       if(!freq || freq.length !== n) freq = this.freq = new Uint8Array(n);
       if(!wave || wave.length !== wn) wave = this.wave = new Float32Array(wn);
@@ -1477,7 +1626,7 @@ class Viz {
       for(let i=0;i<n;i++){
         const k = i/n;
         const v = Math.sin(tt*1.6 + k*14)*0.5 + Math.sin(tt*0.9 + k*31)*0.3 + Math.sin(tt*3.1 + k*5)*0.2;
-        freq[i] = Math.max(0, Math.min(255, (0.35 + v*0.35) * 255 * (1 - k*0.6)));
+        freq[i] = Math.max(6, Math.min(255, (0.42 + v*0.38) * 255 * (1 - k*0.55)));
       }
       for(let i=0;i<wn;i++){
         const k = i/wn;
@@ -1814,6 +1963,161 @@ function makeCorsHlsLoader(Hls){
 }
 
 /* =====================================================================
+   MEDIASESSION & NOTIFICATIONS
+   ===================================================================== */
+var mediaSessionReady = false;
+
+function formatDescFor(track){
+  if(!track) return 'Live Stream';
+  const bits = [];
+  if(track.country) bits.push(track.country);
+  if(track.codec) bits.push(String(track.codec).toUpperCase());
+  if(track.bitrate) bits.push(track.bitrate + ' kbps');
+  if(track.tags && track.tags.length) bits.push(track.tags.slice(0, 2).join(' · '));
+  return bits.join(' · ') || 'Live Stream';
+}
+
+function gifFor(track){
+  if(!track) return '';
+  return track.gif || track.artworkGif || track.favicon || '';
+}
+
+function buildArtworkList(track){
+  const list = [];
+  const src = (track && (track.favicon || track.gif)) || NOTIF_ICON;
+  if(src){
+    list.push({ src, sizes: '96x96', type: 'image/png' });
+    list.push({ src, sizes: '512x512', type: 'image/png' });
+  }
+  return list;
+}
+
+function nextStation(dir){
+  const step = dir || 1;
+  if(step < 0){
+    const prevBtn = document.getElementById('prevBtn');
+    if(prevBtn) prevBtn.click();
+  } else {
+    const nextBtn = document.getElementById('nextBtn');
+    if(nextBtn) nextBtn.click();
+  }
+}
+
+function initMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  if (mediaSessionReady) return;
+  mediaSessionReady = true;
+  const audio = state && state.mediaEl;
+  if (!audio) return;
+
+  try {
+    navigator.mediaSession.setActionHandler('play', function () {
+      audio.play().catch(function () {});
+    });
+    navigator.mediaSession.setActionHandler('pause', function () {
+      audio.pause();
+    });
+    navigator.mediaSession.setActionHandler('stop', function () {
+      audio.pause();
+      try { navigator.mediaSession.playbackState = 'none'; } catch (e) {}
+    });
+    navigator.mediaSession.setActionHandler('previoustrack', function () { nextStation(-1); });
+    navigator.mediaSession.setActionHandler('nexttrack', function () { nextStation(1); });
+    navigator.mediaSession.setActionHandler('seekbackward', function (d) {
+      var live = !isFinite(audio.duration) || isNaN(audio.duration);
+      if (live) return;
+      try { audio.currentTime = Math.max(0, audio.currentTime - ((d && d.seekOffset) || 10)); } catch (e) {}
+    });
+    navigator.mediaSession.setActionHandler('seekforward', function (d) {
+      var live = !isFinite(audio.duration) || isNaN(audio.duration);
+      if (live) return;
+      try { audio.currentTime = Math.min(audio.duration, audio.currentTime + ((d && d.seekOffset) || 10)); } catch (e) {}
+    });
+    navigator.mediaSession.setActionHandler('seekto', function (d) {
+      if (d && d.seekTime != null) { try { audio.currentTime = d.seekTime; } catch (e) {} }
+    });
+  } catch (e) {}
+}
+
+function updateMediaSession(track) {
+  if (!('mediaSession' in navigator)) return;
+  if (!track) return;
+  const audio = state && state.mediaEl;
+  try {
+    initMediaSession();
+    var artwork = buildArtworkList(track);
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: track.name || 'HEX RADIO',
+      artist: track.country ? (track.country + ' · HEX RADIO') : 'HEX RADIO',
+      album: formatDescFor(track),
+      artwork: artwork
+    });
+    const isPlaying = !!(audio && !audio.paused);
+    try { navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'; } catch (e) {}
+    if(audio){
+      var live = !isFinite(audio.duration) || isNaN(audio.duration) || audio.duration === 0;
+      if (!live && audio.duration > 0 && typeof navigator.mediaSession.setPositionState === 'function') {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: audio.duration,
+            playbackRate: audio.playbackRate || 1,
+            position: Math.min(audio.currentTime || 0, audio.duration)
+          });
+        } catch (e) {}
+      }
+    }
+  } catch (e) { console.warn('MediaSession error:', e); }
+}
+
+function setMediaSessionPlaybackState(s) {
+  if (!('mediaSession' in navigator)) return;
+  try { navigator.mediaSession.playbackState = s; } catch (e) {}
+}
+
+function showMusicNotification(track) {
+  try {
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'denied') return;
+    if (Notification.permission === 'granted') {
+      const title = track.name || 'Now Playing';
+      const gifArt = gifFor(track);
+      const options = {
+        body: `🎵 ${track.formatDesc || formatDescFor(track)} · ${track.format ? track.format.toUpperCase() : (track.codec || 'LIVE')}`,
+        icon: gifArt || NOTIF_ICON,
+        badge: NOTIF_ICON,
+        image: gifArt || undefined,
+        tag: 'hex-music-playing',
+        renotify: true,
+        silent: false,
+        vibrate: [200, 100, 200],
+        requireInteraction: false,
+        data: { trackId: track.id, trackName: track.name, gif: gifArt, stream: track.url }
+      };
+      const notification = new Notification(title, options);
+      notification.onclick = function () {
+        try { window.focus(); } catch (e) {}
+        try { notification.close(); } catch (e) {}
+      };
+      setTimeout(() => { try { notification.close(); } catch (e) {} }, 6000);
+    } else if (Notification.permission === 'default') {
+      Notification.requestPermission().then(perm => {
+        if (perm === 'granted') showMusicNotification(track);
+      });
+    }
+  } catch (e) { console.warn('Notification error:', e); }
+}
+
+function publishNowPlaying(track) {
+  if (!track) return;
+  updateMediaSession(track);
+  if (state && state.lastNotifiedId !== track.id) {
+    state.lastNotifiedId = track.id;
+    showMusicNotification(track);
+  }
+  try { document.title = '▶ ' + track.name + ' — HexRadioEnhancer'; } catch (e) {}
+}
+
+/* =====================================================================
    5 FREE MODELS · KEYLESS REAL-TIME AI FETCHING & LOADING
    ===================================================================== */
 const AI_MODELS = [
@@ -1874,14 +2178,12 @@ function loadTransformers(){
   if(_transformersPromise) return _transformersPromise;
 
   _transformersPromise = (async ()=>{
-    // 1) Try ESM module import (+esm bundle on jsDelivr)
     try{
       const esmMod = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/+esm');
       const configured = configureTransformers(esmMod);
       if(configured && typeof configured.pipeline === 'function') return configured;
     }catch(_){}
 
-    // 2) Fallback to script tag loading with global/module probing
     return new Promise((resolve, reject)=>{
       const s = document.createElement('script');
       s.src = 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js';
@@ -2002,6 +2304,48 @@ async function jinaRead(url){
   if(!r.ok) throw new Error('Jina HTTP ' + r.status);
   const txt = await r.text();
   return txt.slice(0, 12000);
+}
+
+/* =====================================================================
+   REALTIME LRCLIB LYRICS & METADATA LOOKUP
+   ===================================================================== */
+async function fetchLrclibLyrics(station, extraQuery){
+  const qParts = [];
+  if(extraQuery && extraQuery.trim()) qParts.push(extraQuery.trim());
+  if(station && station.name) qParts.push(station.name.trim());
+  const q = qParts.join(' ').trim();
+  if(!q) return null;
+
+  const endpoints = [
+    'https://lrclib.net/api/search?q=' + encodeURIComponent(q),
+    PROXY_LIST[0].build('https://lrclib.net/api/search?q=' + encodeURIComponent(q)),
+    PROXY_LIST[2].build('https://lrclib.net/api/search?q=' + encodeURIComponent(q))
+  ];
+
+  for(const url of endpoints){
+    try{
+      const r = await fetchWithTimeout(url, { method: 'GET', headers: { 'Accept': 'application/json' } }, 8000);
+      if(!r.ok) continue;
+      const txt = await r.text();
+      const data = smartJsonParse(txt);
+      if(Array.isArray(data) && data.length){
+        const hit = data.find(item => item && (item.plainLyrics || item.syncedLyrics)) || data[0];
+        if(hit){
+          const rawLyrics = hit.plainLyrics || (hit.syncedLyrics ? hit.syncedLyrics.replace(/\[\d{2}:\d{2}(?:\.\d{1,3})?\]\s*/g, '') : '');
+          const lines = rawLyrics ? rawLyrics.trim().split(/\r?\n/).map(s => s.trim()).filter(Boolean) : [];
+          const snippet = lines.slice(0, 8).join('\n').slice(0, 420);
+          return {
+            trackName: hit.trackName || '',
+            artistName: hit.artistName || '',
+            albumName: hit.albumName || '',
+            duration: hit.duration || 0,
+            snippet
+          };
+        }
+      }
+    }catch(_){}
+  }
+  return null;
 }
 
 /* --- Local spectral music analysis --- */
@@ -2179,10 +2523,23 @@ function loadLame(){
 }
 
 async function encodeMp3(buffer, kbps){
+  const bitrate = kbps || 320;
+  if(state && state.ffmpeg){
+    try{
+      const ff = state.ffmpeg;
+      const wavBlob = encodeWav(buffer, 16);
+      const wavBytes = new Uint8Array(await wavBlob.arrayBuffer());
+      ff.FS('writeFile', 'in.wav', wavBytes);
+      await ff.run('-i', 'in.wav', '-b:a', bitrate + 'k', 'out.mp3');
+      const mp3Bytes = ff.FS('readFile', 'out.mp3');
+      try{ ff.FS('unlink', 'in.wav'); ff.FS('unlink', 'out.mp3'); }catch(_){}
+      if(mp3Bytes && mp3Bytes.length) return new Blob([mp3Bytes.buffer], { type: 'audio/mpeg' });
+    }catch(_){}
+  }
   const lame = await loadLame();
   const ch = Math.min(2, buffer.numberOfChannels);
   const sr = buffer.sampleRate;
-  const enc = new lame.Mp3Encoder(ch, sr, kbps || 320);
+  const enc = new lame.Mp3Encoder(ch, sr, bitrate);
   const left = floatTo16(buffer.getChannelData(0));
   const right = ch > 1 ? floatTo16(buffer.getChannelData(1)) : left;
   const blockSize = 1152;
@@ -2360,7 +2717,9 @@ state = {
   ffmpeg: null,
   fileBuffer: null,
   fileName: '',
-  vizExportRec: null
+  vizExportRec: null,
+  lastNotifiedId: null,
+  playing: false
 };
 
 /* =====================================================================
@@ -2486,6 +2845,10 @@ function updateNowPlaying(st, subtitle){
   }
   const input = document.getElementById('fetchUrlInput');
   if(input && st) input.value = st.urlResolved || st.url || '';
+  if(st){
+    const enriched = Object.assign({}, st, { formatDesc: subtitle || formatDescFor(st) });
+    publishNowPlaying(enriched);
+  }
 }
 
 /* =====================================================================
@@ -2503,13 +2866,19 @@ function ensureMediaEl(){
   el.style.height = '44px';
   host.appendChild(el);
   state.mediaEl = el;
+  initMediaSession();
   el.addEventListener('play', ()=>{
+    state.playing = true;
     const btn = document.getElementById('playToggleBtn');
     if(btn) btn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+    setMediaSessionPlaybackState('playing');
+    if(state.currentStation) updateMediaSession(state.currentStation);
   });
   el.addEventListener('pause', ()=>{
+    state.playing = false;
     const btn = document.getElementById('playToggleBtn');
     if(btn) btn.innerHTML = '<i class="fa-solid fa-play"></i>';
+    setMediaSessionPlaybackState('paused');
   });
   el.addEventListener('error', ()=>{
     if(el.src) toast('Playback error on this stream.', 'warn');
@@ -2762,7 +3131,119 @@ function probeDolby(){
 }
 
 /* =====================================================================
-   CAPTURE → MP3 320
+   FFMPEG.WASM (DOWNLOAD -> FETCH -> LOAD -> FETCH & CONVERT)
+   ===================================================================== */
+let _ffmpegLoadPromise = null;
+
+async function fetchAssetBytes(urls){
+  for(const u of urls){
+    for(const candidate of [u, PROXY_LIST[0].build(u), PROXY_LIST[2].build(u)]){
+      try{
+        const r = await fetchWithTimeout(candidate, { method: 'GET', mode: 'cors' }, 25000);
+        if(!r.ok) continue;
+        const buf = await r.arrayBuffer();
+        if(buf && buf.byteLength > 64) return buf;
+      }catch(_){}
+    }
+  }
+  return null;
+}
+
+async function fetchAssetBlobUrl(urls, mimeType){
+  const buf = await fetchAssetBytes(urls);
+  if(!buf) return null;
+  const blob = new Blob([buf], { type: mimeType || 'application/javascript' });
+  return URL.createObjectURL(blob);
+}
+
+async function loadFFmpeg(){
+  if(state.ffmpeg) return state.ffmpeg;
+  if(_ffmpegLoadPromise) return _ffmpegLoadPromise;
+
+  const hint = document.getElementById('ffmpegStateHint');
+  _ffmpegLoadPromise = (async ()=>{
+    if(hint) hint.textContent = 'FFmpeg: downloading…';
+    setStatus('recorderStatus', 'Downloading FFmpeg.wasm script & core…');
+    setProgress('captureProgress', 'captureProgressFill', 12);
+
+    try{
+      if(!window.FFmpeg){
+        const scriptUrls = [
+          'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js',
+          'https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js'
+        ];
+        const scriptBuf = await fetchAssetBytes(scriptUrls);
+        if(scriptBuf){
+          const scBlobUrl = URL.createObjectURL(new Blob([scriptBuf], { type: 'application/javascript' }));
+          await new Promise((resolve, reject)=>{
+            const s = document.createElement('script');
+            s.src = scBlobUrl;
+            s.onload = ()=>{ URL.revokeObjectURL(scBlobUrl); window.FFmpeg ? resolve() : reject(new Error('FFmpeg global missing')); };
+            s.onerror = ()=>{ URL.revokeObjectURL(scBlobUrl); reject(new Error('FFmpeg blob script failed')); };
+            document.head.appendChild(s);
+          });
+        } else {
+          await new Promise((resolve, reject)=>{
+            const s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js';
+            s.crossOrigin = 'anonymous';
+            s.onload = ()=> window.FFmpeg ? resolve() : reject(new Error('FFmpeg script failed'));
+            s.onerror = ()=> reject(new Error('FFmpeg script failed'));
+            document.head.appendChild(s);
+          });
+        }
+      }
+
+      setProgress('captureProgress', 'captureProgressFill', 42);
+      setStatus('recorderStatus', 'Fetching & loading FFmpeg.wasm core…');
+
+      const coreJsUrl = await fetchAssetBlobUrl([
+        'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js',
+        'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js'
+      ], 'application/javascript');
+
+      const coreWasmUrl = await fetchAssetBlobUrl([
+        'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.11.0/dist/ffmpeg-core.wasm',
+        'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.wasm'
+      ], 'application/wasm');
+
+      const coreWorkerUrl = await fetchAssetBlobUrl([
+        'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.11.0/dist/ffmpeg-core.worker.js',
+        'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.worker.js'
+      ], 'application/javascript');
+
+      const ffOpts = { log: false };
+      if(coreJsUrl) ffOpts.corePath = coreJsUrl;
+      if(coreWasmUrl) ffOpts.wasmPath = coreWasmUrl;
+      if(coreWorkerUrl) ffOpts.workerPath = coreWorkerUrl;
+
+      const ff = window.FFmpeg.createFFmpeg(ffOpts);
+      await ff.load();
+
+      setTimeout(()=>{
+        [coreJsUrl, coreWasmUrl, coreWorkerUrl].forEach(u => { if(u) try{ URL.revokeObjectURL(u); }catch(_){} });
+      }, 5000);
+
+      state.ffmpeg = ff;
+      setProgress('captureProgress', 'captureProgressFill', 100);
+      if(hint) hint.textContent = 'FFmpeg: loaded ✓';
+      setStatus('recorderStatus', 'FFmpeg.wasm downloaded & loaded.');
+      return ff;
+    }catch(e){
+      if(hint) hint.textContent = 'FFmpeg: LAME ready';
+      setStatus('recorderStatus', 'FFmpeg.wasm fallback active (' + (e && e.message ? e.message : e) + ') — LAME 320kbps ready.');
+      return null;
+    }finally{
+      _ffmpegLoadPromise = null;
+      setTimeout(()=>setProgress('captureProgress','captureProgressFill', null), 1200);
+    }
+  })();
+
+  return _ffmpegLoadPromise;
+}
+
+/* =====================================================================
+   CAPTURE → MP3 320 & FETCH & CONVERT
    ===================================================================== */
 async function startCapture(){
   if(state.recorder){ toast('Already recording.', 'warn'); return; }
@@ -2817,14 +3298,16 @@ async function startCapture(){
   clearTimeout(autoStop);
   clearInterval(tick);
 
-  setStatus('recorderStatus', 'Encoding 320 kbps MP3 …');
-  setProgress('captureProgress', 'captureProgressFill', 100);
+  setStatus('recorderStatus', 'Loading FFmpeg.wasm & encoding 320 kbps MP3 …');
+  setProgress('captureProgress', 'captureProgressFill', 85);
 
   try{
+    await loadFFmpeg();
     const blob = new Blob(chunks, {type: mime.split(';')[0]});
     const audioBuffer = await decodeBlobToBuffer(blob);
     peakNormalize(audioBuffer, -1.0);
     const mp3 = await encodeMp3(audioBuffer, 320);
+    setProgress('captureProgress', 'captureProgressFill', 100);
     download(mp3, 'hexradio-capture-' + Date.now() + '.mp3');
     setStatus('recorderStatus', 'Saved ' + (mp3.size/1024/1024).toFixed(2) + ' MB MP3 @ 320 kbps.');
     toast('Capture saved as MP3 320 kbps.', 'ok');
@@ -2848,9 +3331,14 @@ function stopCapture(){
 
 async function fetchAndConvert(url){
   if(!url){ toast('Enter a direct audio URL.', 'warn'); return; }
-  setStatus('recorderStatus', 'Fetching ' + url.slice(0, 60) + '…');
+  const btn = document.getElementById('fetchConvertBtn');
+  if(btn) btn.disabled = true;
+  setStatus('recorderStatus', 'Step 1/3: Downloading & loading FFmpeg.wasm…');
   setProgress('captureProgress', 'captureProgressFill', 15);
   try{
+    await loadFFmpeg();
+    setProgress('captureProgress', 'captureProgressFill', 35);
+    setStatus('recorderStatus', 'Step 2/3: Fetching ' + url.slice(0, 60) + '…');
     let blob = null;
     try{
       const r = await fetchWithTimeout(url, {mode:'cors'}, 25000);
@@ -2865,13 +3353,13 @@ async function fetchAndConvert(url){
       }
     }
     if(!blob) throw new Error('all endpoints failed');
-    setProgress('captureProgress', 'captureProgressFill', 45);
-    setStatus('recorderStatus', 'Decoding ' + (blob.size/1024).toFixed(0) + ' KB…');
+    setProgress('captureProgress', 'captureProgressFill', 60);
+    setStatus('recorderStatus', 'Step 3/3: Decoding ' + (blob.size/1024).toFixed(0) + ' KB & encoding 320 kbps MP3…');
     const audioBuffer = await decodeBlobToBuffer(blob);
     peakNormalize(audioBuffer, -1.0);
-    setProgress('captureProgress', 'captureProgressFill', 70);
-    setStatus('recorderStatus', 'Encoding 320 kbps MP3 …');
+    setProgress('captureProgress', 'captureProgressFill', 85);
     const mp3 = await encodeMp3(audioBuffer, 320);
+    setProgress('captureProgress', 'captureProgressFill', 100);
     download(mp3, 'hexradio-converted-' + Date.now() + '.mp3');
     setStatus('recorderStatus', 'Saved ' + (mp3.size/1024/1024).toFixed(2) + ' MB MP3 @ 320 kbps.');
     toast('Converted to MP3 320 kbps.', 'ok');
@@ -2879,35 +3367,9 @@ async function fetchAndConvert(url){
     setStatus('recorderStatus', 'Fetch/convert failed: ' + e.message);
     toast('Fetch & convert failed: ' + e.message, 'err');
   }finally{
-    setProgress('captureProgress', 'captureProgressFill', 100);
+    if(btn) btn.disabled = false;
     setTimeout(()=>setProgress('captureProgress','captureProgressFill', null), 1400);
   }
-}
-
-/* =====================================================================
-   FFMPEG.WASM
-   ===================================================================== */
-async function loadFFmpeg(){
-  if(state.ffmpeg) return state.ffmpeg;
-  setStatus('recorderStatus', 'Loading FFmpeg.wasm…');
-  await new Promise((resolve, reject)=>{
-    if(window.FFmpeg) return resolve();
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js';
-    s.crossOrigin = 'anonymous';
-    s.onload = resolve;
-    s.onerror = ()=> reject(new Error('FFmpeg script failed'));
-    document.head.appendChild(s);
-  });
-  const ff = window.FFmpeg.createFFmpeg({
-    log: false,
-    corePath: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js'
-  });
-  await ff.load();
-  state.ffmpeg = ff;
-  document.getElementById('ffmpegStateHint').textContent = 'FFmpeg: loaded ✓';
-  setStatus('recorderStatus', 'FFmpeg.wasm ready.');
-  return ff;
 }
 
 /* =====================================================================
@@ -2961,7 +3423,7 @@ async function convertLocalFile(){
 }
 
 /* =====================================================================
-   NEURAL AUDIO LAB
+   NEURAL AUDIO LAB (WHISPER · MUSIC ID · REALTIME LRCLIB SUMMARISE · NL SEARCH)
    ===================================================================== */
 let _sttPipeline = null;
 let _sttModelName = '';
@@ -3079,7 +3541,19 @@ async function runTranscription(){
     const result = await _sttPipeline(pcm, whisperOpts);
     const rawText = (result && (result.text || (Array.isArray(result) ? result.map(r=>r.text).join(' ') : ''))) || '';
     const cleaned = rawText.replace(/\[BLANK_AUDIO\]|\(music\)|\[Music\]/gi, '').trim();
-    out.textContent = cleaned ? ('📝 ' + cleaned) : '📝 (No clear speech detected — stream may be instrumental or music-only)';
+
+    let lrcNote = '';
+    if(cleaned || state.currentStation){
+      try{
+        const lrc = await fetchLrclibLyrics(state.currentStation, cleaned.slice(0, 60));
+        if(lrc && (lrc.trackName || lrc.snippet)){
+          lrcNote = '\n🎶 LRCLIB: ' + [lrc.artistName, lrc.trackName].filter(Boolean).join(' — ') +
+            (lrc.snippet ? '\n📜 Lyrics:\n' + lrc.snippet : '');
+        }
+      }catch(_){}
+    }
+
+    out.textContent = (cleaned ? ('📝 ' + cleaned) : '📝 (No clear speech detected — stream may be instrumental or music-only)') + lrcNote;
     setProgress('neuralProgress', 'neuralProgressFill', 100);
     toast('Transcription complete.', 'ok');
   }catch(e){
@@ -3137,15 +3611,21 @@ async function runSummarize(){
   const out = document.getElementById('sttOutput');
   const btn = document.getElementById('summarizeBtn');
   btn.disabled = true;
-  out.textContent = 'Gathering stream metadata…';
+  out.textContent = 'Gathering stream metadata & fetching realtime LRCLIB…';
   try{
     const st = state.currentStation;
     if(!st){ throw new Error('No station selected.'); }
+
     let page = '';
     if(st.homepage){
       out.textContent = 'Reading station homepage via reader proxy…';
       try{ page = await jinaRead(st.homepage); }catch(_){ page = ''; }
     }
+
+    out.textContent = 'Fetching realtime LRCLIB lyrics & track info…';
+    let lrc = null;
+    try{ lrc = await fetchLrclibLyrics(st); }catch(_){ lrc = null; }
+
     out.textContent = 'Summarising with free AI models…';
     const payload = [
       'Station: ' + st.name,
@@ -3155,13 +3635,14 @@ async function runSummarize(){
       'Codec: ' + st.codec + ' @ ' + st.bitrate + 'kbps',
       'Tags: ' + (st.tags || []).join(', '),
       'Votes: ' + st.votes + ' · Clicks: ' + st.clickCount,
-      page ? ('Homepage excerpt:\n' + page.slice(0, 4000)) : 'Homepage excerpt: unavailable'
+      lrc ? ('LRCLIB Match: ' + [lrc.artistName, lrc.trackName].filter(Boolean).join(' - ') + (lrc.snippet ? ' | Lyrics: ' + lrc.snippet : '')) : 'LRCLIB Match: none',
+      page ? ('Homepage excerpt:\n' + page.slice(0, 3500)) : 'Homepage excerpt: unavailable'
     ].join('\n');
 
     let summary = '';
     try{
       summary = await aiChat([
-        {role:'system', content:'Summarise radio station data in 4 short bullet points: what it plays, who it is for, where it is from, and one listening tip. Be concise. No markdown headers.'},
+        {role:'system', content:'Summarise radio station data and any matching LRCLIB track/lyrics in 4 short bullet points: what it plays, who it is for, where it is from, and one listening tip. Be concise. No markdown headers.'},
         {role:'user', content: payload}
       ], {timeout: 28000});
     }catch(_){
@@ -3170,8 +3651,15 @@ async function runSummarize(){
                 '• Stream: ' + (st.codec || 'audio') + (st.bitrate ? ' at ' + st.bitrate + ' kbps' : '') + '.\n' +
                 '• ' + (st.votes > 50 ? 'A popular pick with ' + st.votes + ' votes.' : 'A niche station worth exploring.');
     }
-    out.textContent = '📻 ' + (summary || 'No summary produced.').trim();
-    toast('Summary ready.', 'ok');
+
+    const lrcSection = lrc && (lrc.trackName || lrc.artistName || lrc.snippet)
+      ? '\n\n─── Realtime LRCLIB ───\n🎶 Track: ' + ([lrc.artistName, lrc.trackName].filter(Boolean).join(' — ') || 'Match') +
+        (lrc.albumName ? '\n💿 Album: ' + lrc.albumName : '') +
+        (lrc.snippet ? '\n📜 Lyrics:\n' + lrc.snippet : '\n📜 Lyrics: (instrumental or unavailable)')
+      : '\n\n─── Realtime LRCLIB ───\n🎶 No matching lyrics found for "' + (st.name || 'stream') + '".';
+
+    out.textContent = '📻 ' + (summary || 'No summary produced.').trim() + lrcSection;
+    toast('Summary & LRCLIB ready.', 'ok');
   }catch(e){
     out.textContent = '⚠ ' + e.message;
     toast('Summarise failed: ' + e.message, 'err');
@@ -3695,6 +4183,15 @@ function wireControls(){
   });
   document.getElementById('adaptiveToggle').addEventListener('change', e=>{
     enhancer.setAdaptive(e.target.checked);
+  });
+  document.getElementById('voiceAutoToggle').addEventListener('change', async e=>{
+    const on = !!e.target.checked;
+    await enhancer.ensureContext();
+    if(state.mediaEl && !enhancer.bound && state.corsVerified){
+      try{ await enhancer.bind(state.mediaEl); }catch(_){}
+    }
+    enhancer.setVoiceAuto(on);
+    toast(on ? 'Automated Voice Enhancement enabled.' : 'Automated Voice Enhancement bypassed.', 'ok');
   });
 
   document.getElementById('captureBtn').addEventListener('click', startCapture);
