@@ -11,8 +11,8 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎛️</text></svg>">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/shaka-player@4.14.1/dist/shaka-player.compiled.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/shaka-player@5.3.6/dist/shaka-player.compiled.js" crossorigin="anonymous"></script>
 <style>
 :root,[data-theme="corporate"]{--p:#4b6bfb;--pc:#fff;--s:#7b92b2;--sc:#fff;--a:#67cba0;--ac:#10241b;--n:#181a2a;--nc:#fff;--b1:#fff;--b2:#f2f2f2;--b3:#e6e6e6;--bc:#181a2a;--rounded-box:12px;--rounded-btn:10px;--tw-border:color-mix(in srgb,var(--bc) 15%,transparent);--tw-muted:color-mix(in srgb,var(--bc) 60%,transparent);--tw-muted-2:color-mix(in srgb,var(--bc) 45%,transparent);--tw-shadow:0 10px 30px color-mix(in srgb,var(--bc) 15%,transparent);--tw-hover:color-mix(in srgb,var(--bc) 8%,transparent)}
 *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -125,7 +125,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
 .btn--danger{background:#dc2626;color:#fff;border-color:transparent}
 /* === Visualizer — theme-aware stage === */
 .viz-stage{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;margin-bottom:12px;background:var(--b1);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 0 40px rgba(0,0,0,.25);transition:box-shadow .3s}
-@media(max-width:768px){.viz-stage{aspect-ratio:4/3}}
+@media(max-width:767px){.viz-stage{aspect-ratio:4/3}}
 .viz-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:auto;contain:strict}
 .viz-badge{position:absolute;top:10px;left:10px;padding:4px 10px;background:color-mix(in srgb,var(--bc) 70%,transparent);color:var(--pc);border-radius:999px;font-size:.68rem;font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);letter-spacing:.4px;text-transform:uppercase;z-index:2}
 .viz-fps{position:absolute;top:10px;right:10px;padding:4px 9px;background:color-mix(in srgb,var(--bc) 70%,transparent);color:#a3e635;border-radius:999px;font-size:.62rem;font-weight:700;font-variant-numeric:tabular-nums;z-index:2}
@@ -226,7 +226,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
     <div class="header-actions"><button id="themeBtn" class="icon-btn icon-btn--primary" title="Choose theme"><i class="fa-solid fa-palette"></i><span>Themes</span></button></div>
   </header>
 
-  <div id="themePanel" class="theme-panel" role="dialog">
+  <div id="themePanel" class="theme-panel" role="dialog" aria-modal="true" aria-label="Theme selector">
     <div class="theme-panel__content">
       <div class="theme-panel__head">
         <h2><i class="fa-solid fa-palette"></i> Theme</h2>
@@ -259,10 +259,10 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
       <div class="search">
         <i class="fa-solid fa-magnifying-glass"></i>
         <input id="searchInput" type="search" placeholder="Search stations, tags, countries…" autocomplete="off">
-        <button id="searchBtn" class="btn" style="padding:6px 10px;min-height:36px"><i class="fa-solid fa-arrow-right"></i></button>
+        <button id="searchBtn" class="btn" style="padding:6px 10px;min-height:36px" aria-label="Search stations"><i class="fa-solid fa-arrow-right"></i></button>
       </div>
-      <select id="countrySelect" class="country-select">
-        <option value="">   🌍 All countries (worldwide)</option>
+      <select id="countrySelect" class="country-select" aria-label="Filter by country">
+        <option value="">🌍 All countries (worldwide)</option>
         <option value="US">🇺🇸 United States</option>
         <option value="GB">🇬🇧 United Kingdom</option>
         <option value="DE">🇩🇪 Germany</option>
@@ -357,7 +357,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
           </label>
         </div>
         <div class="viz-bg-row">
-          <select id="vizBgMode" class="select" style="flex:1 1 180px">
+          <select id="vizBgMode" class="select" style="flex:1 1 180px" aria-label="Visualizer background">
             <option value="theme" selected>Theme (auto)</option>
             <option value="gradient:midnight">Midnight (gradient)</option>
             <option value="gradient:aurora">Aurora (gradient)</option>
@@ -371,7 +371,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
           <button id="vizBgImageBtn" class="btn" title="Upload custom background image"><i class="fa-solid fa-image"></i> Custom BG</button>
           <input id="vizBgImageInput" type="file" accept="image/*" hidden>
           <button id="vizScreenshotBtn" class="btn" title="Save current frame as PNG"><i class="fa-solid fa-camera"></i> Snapshot</button>
-          <select id="vizExportDur" class="select" style="width:auto;flex:0 0 auto">
+          <select id="vizExportDur" class="select" style="width:auto;flex:0 0 auto" aria-label="Export duration">
             <option value="5">5s</option>
             <option value="10" selected>10s</option>
             <option value="15">15s</option>
@@ -429,7 +429,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
         <div class="toggles">
           <label class="switch"><input id="atmosSpatialToggle" type="checkbox" checked><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__label"><i class="fa-solid fa-headphones"></i> Dolby Atmos Spatial DSP <small>(Haas cross-feed)</small></span></label>
           <label class="switch"><input id="adaptiveToggle" type="checkbox"><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__label"><i class="fa-solid fa-brain"></i> Adaptive Spectral Balancing</span></label>
-          <label class="switch"><input id="voiceAutoToggle" type="checkbox"><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__label"><i class="fa-solid fa-microphone"></i> Automated Voice Enhancement <small>(100Hz HPF · 3kHz EQ · Comp · RNNoise/Transformers)</small></span></label>
+          <label class="switch"><input id="voiceAutoToggle" type="checkbox"><span class="switch__track"><span class="switch__thumb"></span></span><span class="switch__label"><i class="fa-solid fa-microphone"></i> Automated Voice Enhancement <small>(100Hz HPF · 3kHz EQ · Comp · RNNoise Worklet)</small></span></label>
         </div>
       </div>
 
@@ -439,7 +439,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
           <span class="hint">FFmpeg.wasm · LAME fallback</span>
         </div>
         <div class="recorder__row">
-          <select id="captureDuration" class="select" style="flex:0 0 auto">
+          <select id="captureDuration" class="select" style="flex:0 0 auto" aria-label="Capture duration">
             <option value="10">10 seconds</option>
             <option value="30" selected>30 seconds</option>
             <option value="60">1 minute</option>
@@ -468,7 +468,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
         <div class="converter__row">
           <input id="fileInput" type="file" accept="audio/*" hidden>
           <button id="pickFile" class="btn"><i class="fa-solid fa-folder-open"></i> Choose file</button>
-          <select id="formatSelect" class="select" style="flex:1 1 160px">
+          <select id="formatSelect" class="select" style="flex:1 1 160px" aria-label="Output format">
             <option value="wav16">WAV 16-bit / 48 kHz</option>
             <option value="wav24">WAV 24-bit / 48 kHz</option>
             <option value="mp3">MP3 320 kbps</option>
@@ -521,11 +521,11 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
 
       <!-- ================= NEURAL AUDIO LAB ================= -->
       <div class="ai-tuner" id="neuralLab">
-        <div class="ai-tuner__head"><h3><i class="fa-solid fa-microchip"></i> Neural Audio Lab</h3><span class="hint">Whisper · AST/CLAP · Llama · LRCLIB · keyless</span></div>
+        <div class="ai-tuner__head"><h3><i class="fa-solid fa-microchip"></i> Neural Audio Lab</h3><span class="hint">Whisper · Spectral ID · Llama · LRCLIB · keyless</span></div>
         <p class="ai-tuner__desc">Speech-to-text, music identification, stream summarisation with realtime LRCLIB lyrics and natural-language station search. Runs on free keyless endpoints plus local in-browser models — no API key required.</p>
         <div class="ai-tuner__row" style="margin-bottom:8px">
           <button id="sttBtn" class="btn"><i class="fa-solid fa-closed-captioning"></i> Transcribe 10s</button>
-          <select id="sttModel" class="select" style="flex:0 0 auto">
+          <select id="sttModel" class="select" style="flex:0 0 auto" aria-label="Whisper model">
             <option value="Xenova/whisper-tiny.en" selected>Whisper Tiny (EN)</option>
             <option value="Xenova/whisper-tiny">Whisper Tiny (multi)</option>
             <option value="Xenova/whisper-base.en">Whisper Base (EN)</option>
@@ -817,7 +817,7 @@ async function ensureRnnoiseWorklet(ctx){
         super();
         this.env = 0;
         this.gate = 1;
-        this.active = true;
+        this.active = false;
         this.port.onmessage = (e)=>{
           if(e.data && typeof e.data.active === 'boolean') this.active = e.data.active;
         };
@@ -837,7 +837,7 @@ async function ensureRnnoiseWorklet(ctx){
             const s = inCh[i];
             const a = s < 0 ? -s : s;
             this.env = this.env * 0.96 + a * 0.04;
-            const targetGate = this.env > 0.0045 ? 1.0 : 0.18;
+            const targetGate = this.env > 0.0045 ? 1.0 : 0.22;
             this.gate += (targetGate - this.gate) * 0.05;
             outCh[i] = s * this.gate;
           }
@@ -847,20 +847,23 @@ async function ensureRnnoiseWorklet(ctx){
     }
     registerProcessor('rnnoise-processor', RNNoiseProcessor);
   `;
+  let url = null;
   try{
     const blob = new Blob([code], { type: 'application/javascript' });
-    const url = URL.createObjectURL(blob);
+    url = URL.createObjectURL(blob);
     await ctx.audioWorklet.addModule(url);
-    setTimeout(()=>URL.revokeObjectURL(url), 5000);
     _rnnoiseWorkletRegistered = true;
     return true;
   }catch(_){
     return false;
+  }finally{
+    if(url) setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(_){} }, 5000);
   }
 }
 
 async function createVoiceEnhancer(inputNodeOrStream, existingCtx){
-  const audioCtx = existingCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if(!existingCtx) throw new Error('Main AudioContext required');
+  const audioCtx = existingCtx;
   if(audioCtx.state === 'suspended'){ try{ await audioCtx.resume(); }catch(_){} }
 
   const source = (inputNodeOrStream && typeof inputNodeOrStream.getAudioTracks === 'function')
@@ -899,7 +902,6 @@ async function createVoiceEnhancer(inputNodeOrStream, existingCtx){
     } else {
       source.connect(highPass).connect(presenceBoost).connect(compressor);
     }
-    if(!existingCtx) compressor.connect(audioCtx.destination);
   }
 
   return {
@@ -935,7 +937,7 @@ function createEnhanceGraph(ctx,settings){
   n.comp=ctx.createDynamicsCompressor();n.comp.knee.value=30;n.comp.attack.value=0.003;n.comp.release.value=0.25;
   n.limiter=ctx.createDynamicsCompressor();n.limiter.threshold.value=-2;n.limiter.knee.value=0;n.limiter.ratio.value=20;n.limiter.attack.value=0.002;n.limiter.release.value=0.10;
   n.makeup=ctx.createGain();n.makeup.gain.value=1;
-  n.analyser=ctx.createAnalyser();n.analyser.fftSize=2048;n.analyser.smoothingTimeConstant=0.8;
+  n.analyser=ctx.createAnalyser();n.analyser.fftSize=1024;n.analyser.smoothingTimeConstant=0.8;
 
   n.highpass.connect(n.bass);n.bass.connect(n.mud);n.mud.connect(n.presence);n.presence.connect(n.treble);
 
@@ -952,7 +954,7 @@ function createEnhanceGraph(ctx,settings){
   return {input:n.highpass,output:n.analyser,nodes:n};
 }
 function applySettingsToNodes(n,ctx,s,ramp){
-  const t=ctx.currentTime,tc=Math.max(ramp,0.001);
+  const t=ctx.currentTime,tc=Math.max(ramp,0.005);
   n.bass.gain.setTargetAtTime(s.bass??0,t,tc);
   n.mud.gain.setTargetAtTime(s.mud??0,t,tc);
   n.presence.gain.setTargetAtTime(s.presence??0,t,tc);
@@ -985,10 +987,15 @@ class AudioEnhancer {
   async ensureContext(){
     if(!this.ctx){
       const Ctx=window.AudioContext||window.webkitAudioContext;
-      this.ctx=new Ctx({latencyHint:'interactive'});
+      this.ctx=new Ctx({latencyHint:'playback'});
       const{nodes}=createEnhanceGraph(this.ctx,this._effectiveSettings(this.enabled));
       this.nodes=nodes;
-      await createVoiceEnhancer(this.nodes.treble, this.ctx);
+      try{
+        const ve = await createVoiceEnhancer(this.nodes.treble, this.ctx);
+        if(ve && ve.nodes && ve.nodes.rnnoiseNode){
+          this.nodes.rnnoiseNode = ve.nodes.rnnoiseNode;
+        }
+      }catch(_){}
       this.nodes.analyser.connect(this.ctx.destination);
     }
     if(this.ctx.state==='suspended'){try{await this.ctx.resume()}catch(_){}}
@@ -996,29 +1003,38 @@ class AudioEnhancer {
   }
   async bind(mediaElement){
     await this.ensureContext();
-    if(this.source&&this.source.mediaElement===mediaElement)return;
+    if(this.source && this.source.mediaElement === mediaElement){
+      try{ this.source.connect(this.nodes.highpass); }catch(_){}
+      this.bound = true;
+      return;
+    }
     this.release();
-    this.source=this.ctx.createMediaElementSource(mediaElement);
+    this.source = this.ctx.createMediaElementSource(mediaElement);
     this.source.connect(this.nodes.highpass);
-    this.bound=true;
+    this.bound = true;
   }
-  release(){if(this.source){try{this.source.disconnect()}catch(_){}this.source=null}this.bound=false}
+  release(){
+    if(this.source){try{this.source.disconnect()}catch(_){}this.source=null}
+    this.bound=false;
+  }
   async setEnabled(on,mediaElement){
     this.enabled=!!on;await this.ensureContext();
-    if(on&&mediaElement&&!this.bound)await this.bind(mediaElement);
-    applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(this.enabled),0.06);
+    if(on&&mediaElement&&!this.bound){
+      try{ await this.bind(mediaElement); }catch(_){}
+    }
+    applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(this.enabled),0.05);
     if(!on){this._adaptBass=0;this._adaptTreble=0}
     return this.enabled;
   }
-  setAtmosEnabled(on){this._atmosEnabled=!!on;if(this.enabled&&this.nodes&&this.ctx)applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(true),0.06)}
+  setAtmosEnabled(on){this._atmosEnabled=!!on;if(this.nodes&&this.ctx)applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(this.enabled || this._voiceAuto),0.05)}
   setVoiceAuto(on){
     this._voiceAuto=!!on;
     if(this.nodes&&this.ctx){
-      applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(this.enabled || this._voiceAuto),0.06);
+      applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(this.enabled || this._voiceAuto),0.05);
     }
   }
-  setPreset(name){if(!PRESETS[name])return;this.preset=name;if(this.enabled&&this.nodes&&this.ctx)applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(true),0.06)}
-  setOverrides(partial){this._userOverrides=Object.assign({},this._userOverrides,partial);if(this.enabled&&this.nodes&&this.ctx)applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(true),0.04)}
+  setPreset(name){if(!PRESETS[name])return;this.preset=name;if(this.nodes&&this.ctx)applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(this.enabled || this._voiceAuto),0.05)}
+  setOverrides(partial){this._userOverrides=Object.assign({},this._userOverrides,partial);if(this.nodes&&this.ctx)applySettingsToNodes(this.nodes,this.ctx,this._effectiveSettings(this.enabled || this._voiceAuto),0.04)}
   getLevels(){
     if(!this.nodes||!this.nodes.analyser)return{rms:0,peak:0};
     const a=this.nodes.analyser;
@@ -1048,7 +1064,7 @@ class AudioEnhancer {
     const tick=()=>{
       this._adaptiveRAF=requestAnimationFrame(tick);
       const now=performance.now();
-      if(now-this._lastAdapt<100)return;
+      if(now-this._lastAdapt<140)return;
       this._lastAdapt=now;
       this._applyAdaptive();
     };
@@ -1482,9 +1498,9 @@ class Viz {
     this._resize();
     if(window.ResizeObserver){
       let to = null;
-      new ResizeObserver(()=>{ if(to)clearTimeout(to); to=setTimeout(()=>this._resize(), 80); }).observe(canvas);
+      new ResizeObserver(()=>{ if(to)clearTimeout(to); to=setTimeout(()=>this._resize(), 120); }).observe(canvas);
     }
-    window.addEventListener('orientationchange', ()=>setTimeout(()=>this._resize(), 120));
+    window.addEventListener('orientationchange', ()=>setTimeout(()=>this._resize(), 150));
   }
   _buildPaletteCache(){
     const n = 64;
@@ -1508,8 +1524,8 @@ class Viz {
   }
   _resize(){
     const rect = this.canvas.getBoundingClientRect();
-    const W = Math.max(320, Math.floor((rect.width || 640) * this._dprCap));
-    const H = Math.max(200, Math.floor((rect.height || 360) * this._dprCap));
+    const W = Math.max(320, Math.min(1280, Math.floor((rect.width || 640) * this._dprCap)));
+    const H = Math.max(200, Math.min(720, Math.floor((rect.height || 360) * this._dprCap)));
     if(Math.abs(this.canvas.width - W) < 2 && Math.abs(this.canvas.height - H) < 2) return;
     this.canvas.width = W;
     this.canvas.height = H;
@@ -1619,7 +1635,7 @@ class Viz {
     }
 
     if(!analyser || !hasLiveEnergy){
-      const n = 1024, wn = 2048;
+      const n = 512, wn = 1024;
       if(!freq || freq.length !== n) freq = this.freq = new Uint8Array(n);
       if(!wave || wave.length !== wn) wave = this.wave = new Float32Array(wn);
       const tt = t * 2;
@@ -1658,7 +1674,7 @@ const PROXY_LIST = [
 
 function fetchWithTimeout(url, opts, ms){
   const ctrl = new AbortController();
-  const timer = setTimeout(()=>{ try{ctrl.abort()}catch(_){} }, ms || 15000);
+  const timer = setTimeout(()=>{ try{ctrl.abort()}catch(_){} }, ms || 12000);
   const o = Object.assign({}, opts || {}, {signal: ctrl.signal});
   return fetch(url, o).finally(()=>clearTimeout(timer));
 }
@@ -1692,7 +1708,7 @@ const CorsBypass = (function(){
         mode:'cors',
         credentials:'omit',
         cache:'no-store'
-      }, timeout || 3500);
+      }, timeout || 4500);
       try{ if(r.body && r.body.cancel) r.body.cancel(); }catch(_){}
       return r.ok || r.status === 206 || r.status === 200;
     }catch(_){ return false; }
@@ -1702,13 +1718,12 @@ const CorsBypass = (function(){
     return new Promise((resolve)=>{
       let pending = urls.length, done = false;
       if(!pending){ resolve(-1); return; }
-      const guard = setTimeout(()=>{ if(!done){ done = true; resolve(-1); } }, 5500);
       urls.forEach((u, i)=>{
-        probe(u, 3200).then(ok=>{
+        probe(u, 5000).then(ok=>{
           if(done) return;
-          if(ok){ done = true; clearTimeout(guard); resolve(i); }
-          else { pending--; if(pending === 0){ clearTimeout(guard); resolve(-1); } }
-        }).catch(()=>{ pending--; if(pending === 0 && !done){ clearTimeout(guard); resolve(-1); } });
+          if(ok){ done = true; resolve(i); }
+          else { pending--; if(pending === 0) resolve(-1); }
+        }).catch(()=>{ pending--; if(pending === 0 && !done) resolve(-1); });
       });
     });
   }
@@ -1721,25 +1736,23 @@ const CorsBypass = (function(){
     cache.set(key, value);
   }
 
-  async function resolveStream(url, forceProxyIndex){
+  async function resolveStream(url){
     if(!url) return {url:'', via:'none', ok:false};
-    if(forceProxyIndex != null && PROXY_LIST[forceProxyIndex]){
-      return { url: PROXY_LIST[forceProxyIndex].build(url), via: PROXY_LIST[forceProxyIndex].name, ok: true };
-    }
     if(cache.has(url)) return cache.get(url);
 
-    if(await probe(url, 2600)){
+    if(await probe(url, 4500)){
       const res = {url, via:'direct', ok:true};
       remember(url, res);
       return res;
     }
-    const candidates = PROXY_LIST.map(p=>p.build(url));
+    const streamProxies = PROXY_LIST.filter(p => p.stream);
+    const candidates = streamProxies.map(p=>p.build(url));
     const idx = await raceProbes(candidates);
     let res;
     if(idx >= 0){
-      res = {url: candidates[idx], via: PROXY_LIST[idx].name, ok:true};
+      res = {url: candidates[idx], via: streamProxies[idx].name, ok:true};
     } else {
-      res = {url, via:'direct', ok:false};
+      res = {url, via:'direct-fallback', ok:false};
     }
     remember(url, res);
     return res;
@@ -1757,12 +1770,12 @@ const CorsBypass = (function(){
 
 async function apiFetchJson(url, timeout){
   try{
-    const r = await fetchWithTimeout(url, {headers:{'Accept':'application/json'}, mode:'cors', cache:'default'}, timeout || 12000);
+    const r = await fetchWithTimeout(url, {headers:{'Accept':'application/json'}, mode:'cors', cache:'default'}, timeout || 10000);
     if(r.ok) return await r.json();
   }catch(_){}
   for(const p of PROXY_LIST){
     try{
-      const r = await fetchWithTimeout(p.build(url), {method:'GET', headers:{'Accept':'*/*'}}, timeout || 14000);
+      const r = await fetchWithTimeout(p.build(url), {method:'GET', headers:{'Accept':'*/*'}}, timeout || 12000);
       if(!r.ok) continue;
       const txt = await r.text();
       if(!txt || txt.length < 2) continue;
@@ -1790,12 +1803,24 @@ class RadioBrowserApi {
     this.appName = appName || 'HexRadioEnhancer/1.0';
     this.hideBroken = hideBroken !== false;
     this.baseUrl = undefined;
+    this.servers = [];
   }
 
   async resolveBaseUrl(){
-    const result = await apiFetchJson('https://all.api.radio-browser.info/json/servers');
-    if(Array.isArray(result) && result.length) return result;
-    throw new Error('No radio-browser servers');
+    const fallbackMirrors = [
+      { name: 'de1.api.radio-browser.info' },
+      { name: 'nl1.api.radio-browser.info' },
+      { name: 'at1.api.radio-browser.info' }
+    ];
+    try{
+      const result = await apiFetchJson('https://all.api.radio-browser.info/json/servers', 8000);
+      if(Array.isArray(result) && result.length){
+        this.servers = result.slice();
+        return result;
+      }
+    }catch(_){}
+    this.servers = fallbackMirrors;
+    return fallbackMirrors;
   }
 
   setBaseUrl(url){ this.baseUrl = url; }
@@ -1812,8 +1837,10 @@ class RadioBrowserApi {
     const result = [];
     const duplicates = {};
     for(const response of (stations || [])){
+      const streamUrl = response.url_resolved || response.url;
+      if(!streamUrl) continue;
       if(removeDuplicates){
-        const key = (response.name || '').toLowerCase().trim() + (response.url || '').toLowerCase().trim();
+        const key = (response.name || '').toLowerCase().trim() + '|' + streamUrl.toLowerCase().trim();
         if(duplicates[key]) continue;
         duplicates[key] = true;
       }
@@ -1871,13 +1898,27 @@ class RadioBrowserApi {
   }
 
   async runRequest(url){
-    if(!this.baseUrl){
-      const results = await this.resolveBaseUrl();
-      const random = Math.floor(Math.random() * results.length);
-      const host = results[random].name || results[random].ip;
-      this.baseUrl = host.startsWith('http') ? host : 'https://' + host;
+    if(!this.servers.length){
+      await this.resolveBaseUrl();
     }
-    return apiFetchJson(this.baseUrl + '/json/' + url, 15000);
+    const ordered = this.servers.slice().sort(()=>Math.random() - 0.5);
+    if(this.baseUrl){
+      ordered.unshift({ name: this.baseUrl });
+    }
+    let lastErr = null;
+    for(const srv of ordered.slice(0, 4)){
+      const rawHost = srv.name || srv.ip || '';
+      if(!rawHost) continue;
+      const base = rawHost.startsWith('http') ? rawHost : 'https://' + rawHost;
+      try{
+        const data = await apiFetchJson(base + '/json/' + url, 10000);
+        this.baseUrl = base;
+        return data;
+      }catch(e){
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error('Radio Browser servers unavailable');
   }
 
   createQueryParams(params){
@@ -2519,8 +2560,8 @@ function loadLame(){
     const s = document.createElement('script');
     s.src = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';
     s.crossOrigin = 'anonymous';
-    s.onload = ()=> resolve(window.lamejs);
-    s.onerror = ()=> reject(new Error('lamejs failed to load'));
+    s.onload = ()=> window.lamejs ? resolve(window.lamejs) : reject(new Error('lamejs global missing'));
+    s.onerror = ()=>{ _lamePromise = null; reject(new Error('lamejs failed to load')); };
     document.head.appendChild(s);
   });
   return _lamePromise;
@@ -2706,11 +2747,6 @@ state = {
   dspBlocked: false,
   corsVerified: false,
   currentStation: null,
-  currentRawUrl: '',
-  currentForceHls: false,
-  proxyRetryIdx: 0,
-  stallTimer: null,
-  lastPlayTime: 0,
   stations: [],
   history: [],
   historyIdx: -1,
@@ -2720,6 +2756,7 @@ state = {
   enhancerOn: false,
   searchTimer: null,
   lastLoadToken: 0,
+  lastPlayToken: 0,
   recorder: null,
   recorderChunks: [],
   recordStop: null,
@@ -2795,7 +2832,7 @@ async function loadStations(){
   const query = { limit: 80, order: 'clickcount', reverse: true, hideBroken: true };
   if(state.query) query.name = state.query;
   if(state.tag) query.tagList = [state.tag];
-  if(state.country) query.countryCode = state.country;
+  if(state.country) query.countrycode = state.country;
 
   try{
     let list = [];
@@ -2861,64 +2898,14 @@ function updateNowPlaying(st, subtitle){
 }
 
 /* =====================================================================
-   PLAYBACK ENGINE + ANTI-BUFFERING / STALL RECOVERY
+   PLAYBACK ENGINE (CROSS-BROWSER & LOW-LAG)
    ===================================================================== */
-function clearStallWatchdog(){
-  if(state.stallTimer){
-    clearTimeout(state.stallTimer);
-    state.stallTimer = null;
-  }
-}
-
-function jumpToLiveBufferEdge(media){
-  if(!media) return false;
-  try{
-    const buf = media.buffered;
-    if(buf && buf.length > 0){
-      const end = buf.end(buf.length - 1);
-      if(end > media.currentTime + 0.35){
-        media.currentTime = Math.max(0, end - 0.15);
-        return true;
-      }
-    }
-  }catch(_){}
-  return false;
-}
-
-function armStallWatchdog(media){
-  clearStallWatchdog();
-  if(!media || media.paused) return;
-  state.stallTimer = setTimeout(async ()=>{
-    if(!media || media.paused) return;
-    if(jumpToLiveBufferEdge(media)){
-      setStatus('streamEngineStatus', 'Jumped to live buffer edge…');
-      try{ await media.play(); }catch(_){}
-      return;
-    }
-    if(state.hls && typeof state.hls.startLoad === 'function'){
-      try{
-        state.hls.startLoad(-1);
-        setStatus('streamEngineStatus', 'Re-syncing HLS buffer…');
-        return;
-      }catch(_){}
-    }
-    if(state.currentRawUrl && state.proxyRetryIdx < PROXY_LIST.length){
-      const pIdx = state.proxyRetryIdx++;
-      const proxied = CorsBypass.proxyUrl(state.currentRawUrl, pIdx);
-      setStatus('streamEngineStatus', 'Buffering slow — switching route via ' + PROXY_LIST[pIdx].name + '…');
-      try{
-        if(state.hls){ state.hls.loadSource(proxied); }
-        else { media.src = proxied; await media.play().catch(()=>{}); }
-      }catch(_){}
-    }
-  }, 4200);
-}
-
 function ensureMediaEl(){
   if(state.mediaEl) return state.mediaEl;
   const host = document.getElementById('audioHost');
   const el = document.createElement('video');
   el.setAttribute('playsinline', '');
+  el.setAttribute('webkit-playsinline', '');
   el.controls = true;
   el.preload = 'auto';
   el.crossOrigin = 'anonymous';
@@ -2931,53 +2918,50 @@ function ensureMediaEl(){
     state.playing = true;
     const btn = document.getElementById('playToggleBtn');
     if(btn) btn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+    if(enhancer.ctx && enhancer.ctx.state === 'suspended'){
+      enhancer.ctx.resume().catch(()=>{});
+    }
     setMediaSessionPlaybackState('playing');
     if(state.currentStation) updateMediaSession(state.currentStation);
-    armStallWatchdog(el);
-  });
-  el.addEventListener('playing', ()=>{
-    clearStallWatchdog();
-    if(state.currentStation){
-      setStatus('streamEngineStatus', 'Live playback • ' + (state.currentStation.name || 'Stream'));
-    }
-  });
-  el.addEventListener('timeupdate', ()=>{
-    clearStallWatchdog();
-  });
-  el.addEventListener('waiting', ()=>{
-    if(!el.paused){
-      setStatus('streamEngineStatus', 'Buffering stream…');
-      armStallWatchdog(el);
-    }
-  });
-  el.addEventListener('stalled', ()=>{
-    if(!el.paused){
-      setStatus('streamEngineStatus', 'Stream stalled — recovering buffer…');
-      armStallWatchdog(el);
-    }
   });
   el.addEventListener('pause', ()=>{
-    clearStallWatchdog();
     state.playing = false;
     const btn = document.getElementById('playToggleBtn');
     if(btn) btn.innerHTML = '<i class="fa-solid fa-play"></i>';
     setMediaSessionPlaybackState('paused');
   });
-  el.addEventListener('error', ()=>{
-    clearStallWatchdog();
-    if(el.src && state.currentRawUrl && state.proxyRetryIdx < PROXY_LIST.length){
-      const pIdx = state.proxyRetryIdx++;
-      const fallbackUrl = CorsBypass.proxyUrl(state.currentRawUrl, pIdx);
-      setStatus('streamEngineStatus', 'Retrying stream via ' + PROXY_LIST[pIdx].name + '…');
-      el.src = fallbackUrl;
-      el.play().catch(()=>{});
+  el.addEventListener('waiting', ()=>{
+    if(state.currentStation){
+      setStatus('streamEngineStatus', 'Buffering ' + (state.currentStation.name || 'stream') + ' …');
     }
+  });
+  el.addEventListener('playing', ()=>{
+    if(state.currentStation){
+      setStatus('streamEngineStatus', 'Playing • ' + (state.currentStation.name || 'stream'));
+    }
+  });
+  el.addEventListener('error', ()=>{
+    const srcNow = el.currentSrc || el.src;
+    if(!srcNow) return;
+    if(el.crossOrigin === 'anonymous' && state.currentStation){
+      const rawUrl = state.currentStation.urlResolved || state.currentStation.url;
+      if(rawUrl && !isHlsUrl(rawUrl) && !isDashUrl(rawUrl) && srcNow !== rawUrl){
+        el.crossOrigin = null;
+        state.corsVerified = false;
+        state.dspBlocked = true;
+        setBadge('corsBadge', 'Direct mode (no CORS)', 'badge--warn', 'fa-shield-halved');
+        setBadge('atmosBadge', 'DSP bypassed (CORS)', 'badge--warn', 'fa-wave-square');
+        el.src = rawUrl;
+        el.play().catch(()=>{});
+        return;
+      }
+    }
+    toast('Playback error on this stream — try another station or proxy.', 'warn');
   });
   return el;
 }
 
 function destroyEngines(){
-  clearStallWatchdog();
   if(state.hls){ try{ state.hls.destroy(); }catch(_){} state.hls = null; }
   if(state.shakaPlayer){ try{ state.shakaPlayer.destroy(); }catch(_){} state.shakaPlayer = null; }
 }
@@ -2992,20 +2976,17 @@ function isDashUrl(url){
 async function playStation(st){
   if(!st) return;
   const target = st.urlResolved || st.url;
-  updateNowPlaying(st, 'Connecting stream…');
-  setStatus('streamEngineStatus', 'Connecting ' + (st.name || 'stream') + ' …');
+  updateNowPlaying(st, 'Resolving stream…');
+  setStatus('streamEngineStatus', 'Resolving stream for ' + (st.name || 'station') + ' …');
   await playUrl(target, st, st.hls);
 }
 
 async function playUrl(url, station, forceHls){
   if(!url) return;
+  const playToken = ++state.lastPlayToken;
   const media = ensureMediaEl();
   destroyEngines();
-  state.currentRawUrl = url;
-  state.currentForceHls = !!forceHls;
-  state.proxyRetryIdx = 0;
-
-  setStatus('streamEngineStatus', 'Connecting stream…');
+  setStatus('streamEngineStatus', 'Probing stream & CORS…');
   setBadge('corsBadge', 'Probing CORS…', 'badge--warn', 'fa-circle-notch fa-spin');
 
   const hlsLike = forceHls || isHlsUrl(url);
@@ -3015,18 +2996,21 @@ async function playUrl(url, station, forceHls){
   if(!hlsLike && !dashLike){
     resolved = await CorsBypass.resolveStream(url);
   } else {
-    const directOk = await CorsBypass.probe(url, 2600);
+    const directOk = await CorsBypass.probe(url, 5000);
     resolved = { url: directOk ? url : CorsBypass.proxyUrl(url), via: directOk ? 'direct' : 'proxy', ok: true };
     state.hlsProxy = !directOk;
   }
+  if(playToken !== state.lastPlayToken) return;
 
   state.corsVerified = resolved.ok;
+  media.crossOrigin = resolved.ok ? 'anonymous' : null;
+
   if(resolved.ok && resolved.via !== 'direct'){
     setBadge('corsBadge', 'CORS bypass: ' + resolved.via, 'badge--warn', 'fa-shield-halved');
   } else if(resolved.ok){
     setBadge('corsBadge', 'CORS ready', 'badge--ok', 'fa-shield-halved');
   } else {
-    setBadge('corsBadge', 'CORS blocked · synthetic viz', 'badge--err', 'fa-triangle-exclamation');
+    setBadge('corsBadge', 'Direct fallback · viz active', 'badge--warn', 'fa-shield-halved');
   }
 
   try{
@@ -3041,29 +3025,33 @@ async function playUrl(url, station, forceHls){
   } else {
     await startNative(resolved.url, station);
   }
+  if(playToken !== state.lastPlayToken) return;
 
   const subtitle = [station && station.country, station && station.codec,
                     station && station.bitrate ? station.bitrate + ' kbps' : '',
                     resolved.via !== 'direct' ? 'via ' + resolved.via : ''].filter(Boolean).join(' • ');
   updateNowPlaying(station || { name: 'Custom stream' }, subtitle || 'Live stream');
 
-  try{ await media.play(); }
-  catch(e){ toast('Tap play to start (autoplay blocked).', 'warn'); }
+  try{
+    const p = media.play();
+    if(p && typeof p.catch === 'function'){
+      p.catch(()=> toast('Tap play to start audio.', 'warn'));
+    }
+  }catch(_){}
 
   if(state.corsVerified){
     try{
       await enhancer.bind(media);
       state.dspBlocked = false;
-      setBadge('atmosBadge', 'DSP graph bound', 'badge--ok', 'fa-wave-square');
-    }catch(e){
+      setBadge('atmosBadge', state.enhancerOn ? 'DSP active' : 'DSP graph bound', 'badge--ok', 'fa-wave-square');
+      await enhancer.setEnabled(state.enhancerOn, media);
+    }catch(_){
       state.dspBlocked = true;
+      setBadge('atmosBadge', 'DSP bypassed (CORS)', 'badge--warn', 'fa-wave-square');
     }
   } else {
     state.dspBlocked = true;
-    setBadge('atmosBadge', 'DSP offline · synthetic viz', 'badge--warn', 'fa-wave-square');
-  }
-  if(state.corsVerified){
-    await enhancer.setEnabled(state.enhancerOn, media);
+    setBadge('atmosBadge', 'DSP bypassed · viz active', 'badge--warn', 'fa-wave-square');
   }
 
   if(station && station.id){
@@ -3073,17 +3061,16 @@ async function playUrl(url, station, forceHls){
 
 async function startNative(url, station){
   const media = ensureMediaEl();
-  media.removeAttribute('src');
-  try{ media.load(); }catch(_){}
+  try{ media.pause(); }catch(_){}
   media.src = url;
-  setStatus('streamEngineStatus', 'Buffering & playing • ' + (station ? station.name : url));
-  try{ await media.play(); }catch(_){}
+  media.load();
+  setStatus('streamEngineStatus', 'Native stream ready • ' + (station ? station.name : url));
 }
 
 async function startHls(url, station){
   const media = ensureMediaEl();
-  if(window.Hls && Hls.isSupported()){
-    const HlsCtor = window.Hls;
+  const HlsCtor = window.Hls;
+  if(HlsCtor && HlsCtor.isSupported()){
     let Loader = HlsCtor.DefaultConfig.loader;
     if(state.hlsProxy){
       try{ Loader = makeCorsHlsLoader(HlsCtor); }catch(_){}
@@ -3091,45 +3078,32 @@ async function startHls(url, station){
     const hls = new HlsCtor({
       loader: Loader,
       enableWorker: true,
-      lowLatencyMode: true,
-      maxBufferLength: 20,
-      maxMaxBufferLength: 45,
+      lowLatencyMode: false,
+      maxBufferLength: 45,
+      maxMaxBufferLength: 90,
       backBufferLength: 20,
-      manifestLoadingTimeOut: 12000,
-      fragLoadingTimeOut: 12000,
-      fragLoadingMaxRetry: 4
+      manifestLoadingTimeOut: 20000,
+      fragLoadingTimeOut: 20000
     });
     state.hls = hls;
     hls.on(HlsCtor.Events.ERROR, (_evt, data)=>{
-      if(!data) return;
-      if(data.type === HlsCtor.ErrorTypes.MEDIA_ERROR){
-        try{ hls.recoverMediaError(); }catch(_){}
-        return;
-      }
-      if(data.fatal){
-        if(state.currentRawUrl && state.proxyRetryIdx < PROXY_LIST.length){
-          const pIdx = state.proxyRetryIdx++;
-          try{ hls.destroy(); }catch(_){}
-          state.hls = null;
-          const nextUrl = CorsBypass.proxyUrl(state.currentRawUrl, pIdx);
-          state.hlsProxy = true;
-          startHls(nextUrl, station);
-        } else {
-          try{ hls.destroy(); }catch(_){}
-          state.hls = null;
-        }
+      if(data && data.fatal){
+        toast('HLS error: ' + (data.details || data.type), 'warn');
+        try{ hls.destroy(); }catch(_){}
+        state.hls = null;
       }
     });
-    hls.loadSource(url);
     hls.attachMedia(media);
-    setStatus('streamEngineStatus', 'HLS.js engine' + (state.hlsProxy ? ' (proxied)' : ' (direct)'));
+    hls.loadSource(url);
+    setStatus('streamEngineStatus', 'HLS.js buffered engine' + (state.hlsProxy ? ' (proxied)' : ' (direct)'));
   } else if(media.canPlayType('application/vnd.apple.mpegurl')){
     media.src = url;
-    setStatus('streamEngineStatus', 'Native HLS playback');
-    try{ await media.play(); }catch(_){}
+    media.load();
+    setStatus('streamEngineStatus', 'Native HLS playback • ' + (station ? station.name : 'HLS'));
   } else {
     media.src = url;
-    setStatus('streamEngineStatus', 'HLS unsupported — trying native');
+    media.load();
+    setStatus('streamEngineStatus', 'HLS fallback • native element');
   }
 }
 
@@ -3137,20 +3111,24 @@ async function startShaka(url, station){
   const media = ensureMediaEl();
   if(!window.shaka){
     media.src = url;
+    media.load();
     setStatus('streamEngineStatus', 'Shaka unavailable — native fallback');
     return;
   }
   try{
-    shaka.polyfill.installAll();
+    if(shaka.polyfill && shaka.polyfill.installAll) shaka.polyfill.installAll();
     const player = new shaka.Player();
-    player.configure({
-      streaming: { bufferingGoal: 15, rebufferingGoal: 3, bufferBehind: 20 }
-    });
     await player.attach(media);
+    player.configure({
+      streaming: {
+        bufferingGoal: 12,
+        rebufferingGoal: 2
+      }
+    });
     state.shakaPlayer = player;
 
     if(state.hlsProxy){
-      const filter = (type, request)=>{
+      const filter = (_type, request)=>{
         request.uris = request.uris.map(u => CorsBypass.proxyUrl(u));
       };
       try{
@@ -3158,12 +3136,15 @@ async function startShaka(url, station){
       }catch(_){}
     }
 
-    player.addEventListener('error', ()=>{});
+    player.addEventListener('error', e=>{
+      toast('DASH error: ' + (e && e.detail ? e.detail.code : 'unknown'), 'warn');
+    });
     await player.load(url);
-    setStatus('streamEngineStatus', 'Shaka Player engine' + (state.hlsProxy ? ' (proxied)' : ' (direct)'));
-  }catch(e){
+    setStatus('streamEngineStatus', 'Shaka Player buffered' + (state.hlsProxy ? ' (proxied)' : ' (direct)'));
+  }catch(_){
     setStatus('streamEngineStatus', 'Shaka failed — native fallback');
     media.src = url;
+    media.load();
   }
   void station;
 }
@@ -3251,7 +3232,7 @@ async function fetchAssetBytes(urls){
   for(const u of urls){
     for(const candidate of [u, PROXY_LIST[0].build(u), PROXY_LIST[2].build(u)]){
       try{
-        const r = await fetchWithTimeout(candidate, { method: 'GET', mode: 'cors' }, 20000);
+        const r = await fetchWithTimeout(candidate, { method: 'GET', mode: 'cors' }, 25000);
         if(!r.ok) continue;
         const buf = await r.arrayBuffer();
         if(buf && buf.byteLength > 64) return buf;
@@ -3360,7 +3341,7 @@ async function loadFFmpeg(){
 async function startCapture(){
   if(state.recorder){ toast('Already recording.', 'warn'); return; }
   if(!state.corsVerified){
-    toast('CORS blocked — cannot capture DSP audio. Trying direct stream capture instead.', 'warn');
+    toast('CORS blocked — cannot capture DSP audio.', 'warn');
   }
   const seconds = parseInt(document.getElementById('captureDuration').value, 10) || 30;
   const stream = enhancer.getExportStream();
@@ -3453,13 +3434,13 @@ async function fetchAndConvert(url){
     setStatus('recorderStatus', 'Step 2/3: Fetching ' + url.slice(0, 60) + '…');
     let blob = null;
     try{
-      const r = await fetchWithTimeout(url, {mode:'cors'}, 20000);
+      const r = await fetchWithTimeout(url, {mode:'cors'}, 25000);
       if(r.ok) blob = await r.blob();
     }catch(_){}
     if(!blob){
       for(const p of PROXY_LIST){
         try{
-          const r = await fetchWithTimeout(p.build(url), {method:'GET'}, 20000);
+          const r = await fetchWithTimeout(p.build(url), {method:'GET'}, 30000);
           if(r.ok){ blob = await r.blob(); break; }
         }catch(_){}
       }
@@ -3550,7 +3531,7 @@ async function captureEnhancedAudioBuffer(seconds){
   }
 
   await enhancer.ensureContext();
-  if(!enhancer.bound){
+  if(!enhancer.bound && state.corsVerified){
     try{ await enhancer.bind(media); state.dspBlocked = false; }catch(_){}
   }
 
@@ -3837,7 +3818,7 @@ async function runNlSearch(){
     ], {timeout: 22000});
     parsed = smartJsonParse(raw);
     status.textContent = 'AI query: ' + JSON.stringify(parsed);
-  }catch(e){
+  }catch(_){
     parsed = localNlParse(text);
     status.textContent = 'Local query: ' + JSON.stringify(parsed);
   }
@@ -3846,7 +3827,7 @@ async function runNlSearch(){
   const q = { limit: 60, order: 'clickcount', reverse: true, hideBroken: true };
   if(parsed.name) q.name = String(parsed.name);
   if(parsed.country) q.country = String(parsed.country);
-  if(parsed.countryCode) q.countryCode = String(parsed.countryCode).toUpperCase().slice(0,2);
+  if(parsed.countryCode) q.countrycode = String(parsed.countryCode).toUpperCase().slice(0,2);
   if(parsed.state) q.state = String(parsed.state);
   if(parsed.language) q.language = String(parsed.language);
   if(parsed.tag) q.tagList = [String(parsed.tag)];
@@ -3885,8 +3866,6 @@ async function runNlSearch(){
 /* =====================================================================
    AI ACOUSTIC TUNER (5 FREE MODELS · REAL-TIME FETCHING & LOADING)
    ===================================================================== */
-const TUNE_KEYS = ['bass','presence','treble','width','comp','thresh','makeup','atmos'];
-
 function normalizeTuneObject(raw){
   if(!raw || typeof raw !== 'object') return null;
   const aliases = {
@@ -4135,7 +4114,10 @@ function wireControls(){
   document.getElementById('playToggleBtn').addEventListener('click', async ()=>{
     const media = ensureMediaEl();
     if(media.paused){
-      try{ await media.play(); }catch(e){ toast('Playback blocked.', 'warn'); }
+      try{
+        await enhancer.ensureContext();
+        await media.play();
+      }catch(e){ toast('Playback blocked.', 'warn'); }
     } else {
       media.pause();
     }
@@ -4205,7 +4187,7 @@ function wireControls(){
   document.getElementById('loadStreamBtn').addEventListener('click', ()=>{
     const url = document.getElementById('streamUrlInput').value.trim();
     if(!url){ toast('Paste a stream URL.', 'warn'); return; }
-    state.currentStation = { name: 'Custom stream', url, urlResolved: url, hls: isHlsUrl(url) };
+    state.currentStation = { id: 'custom-' + Date.now(), name: 'Custom stream', url, urlResolved: url, hls: isHlsUrl(url) };
     playUrl(url, state.currentStation, isHlsUrl(url));
   });
   document.getElementById('streamUrlInput').addEventListener('keydown', e=>{
@@ -4215,7 +4197,7 @@ function wireControls(){
     b.addEventListener('click', ()=>{
       const url = b.dataset.demoHls;
       document.getElementById('streamUrlInput').value = url;
-      state.currentStation = { name: 'Demo HLS', url, urlResolved: url, hls: true };
+      state.currentStation = { id: 'demo-hls', name: 'Demo HLS', url, urlResolved: url, hls: true };
       playUrl(url, state.currentStation, true);
     });
   });
@@ -4223,7 +4205,7 @@ function wireControls(){
     b.addEventListener('click', ()=>{
       const url = b.dataset.demoDash;
       document.getElementById('streamUrlInput').value = url;
-      state.currentStation = { name: 'Demo DASH', url, urlResolved: url };
+      state.currentStation = { id: 'demo-dash', name: 'Demo DASH', url, urlResolved: url };
       playUrl(url, state.currentStation, false);
     });
   });
@@ -4231,7 +4213,7 @@ function wireControls(){
     b.addEventListener('click', ()=>{
       const url = b.dataset.demoDolby;
       document.getElementById('streamUrlInput').value = url;
-      state.currentStation = { name: 'Dolby 5.1 Demo', url, urlResolved: url };
+      state.currentStation = { id: 'demo-dolby', name: 'Dolby 5.1 Demo', url, urlResolved: url };
       playUrl(url, state.currentStation, false);
     });
   });
@@ -4272,23 +4254,22 @@ function wireControls(){
     });
   });
 
-  const bindSlider = (id, valId, key, fmt)=>{
+  const bindSlider = (id, valId, fmt)=>{
     const el = document.getElementById(id);
     const out = document.getElementById(valId);
     el.addEventListener('input', ()=>{
       const v = parseFloat(el.value);
       if(out) out.textContent = fmt ? fmt(v) : v;
       pushOverrides();
-      void key;
     });
   };
-  bindSlider('sBass','vBass', 'bass');
-  bindSlider('sPresence','vPresence','presence');
-  bindSlider('sTreble','vTreble','treble');
-  bindSlider('sWidth','vWidth','width', v=>Math.round(v*100));
-  bindSlider('sComp','vComp','comp');
-  bindSlider('sThresh','vThresh','thresh');
-  bindSlider('sMakeup','vMakeup','makeup', v=>v.toFixed(2));
+  bindSlider('sBass','vBass');
+  bindSlider('sPresence','vPresence');
+  bindSlider('sTreble','vTreble');
+  bindSlider('sWidth','vWidth', v=>Math.round(v*100));
+  bindSlider('sComp','vComp');
+  bindSlider('sThresh','vThresh');
+  bindSlider('sMakeup','vMakeup', v=>v.toFixed(2));
 
   document.getElementById('atmosSpatialToggle').addEventListener('change', e=>{
     enhancer.setAtmosEnabled(e.target.checked);
@@ -4424,6 +4405,7 @@ function init(){
 
   window.addEventListener('beforeunload', ()=>{
     destroyEngines();
+    try{ if(enhancer.ctx) enhancer.ctx.close(); }catch(_){}
   });
 }
 
@@ -4435,604 +4417,5 @@ if(document.readyState === 'loading'){
 
 })();
 </script>
-
-<script>
-// Disable right-click
-document.addEventListener('contextmenu', (e) => e.preventDefault());
-
-function ctrlShiftKey(e, keyCode) {
-  return e.ctrlKey && e.shiftKey && e.keyCode === keyCode.charCodeAt(0);
-}
-
-document.onkeydown = (e) => {
-  // Disable F12, Ctrl + Shift + I, Ctrl + Shift + J, Ctrl + U
-  if (
-    event.keyCode === 123 ||
-    ctrlShiftKey(e, 'I') ||
-    ctrlShiftKey(e, 'J') ||
-    ctrlShiftKey(e, 'C') ||
-    (e.ctrlKey && e.keyCode === 'U'.charCodeAt(0))
-  )
-    return false;
-};
-</script>
-<script>
- if (typeof document.onselectstart!="undefined" ) {
-  document.onselectstart=new Function ("return false" );
- }
- else {
-  document.onmousedown=new Function ("return false" );
-  document.onmouseup=new Function ("return true" );
- }
-</script>
-<script>
-(function (window, document) {
-  'use strict';
-
-  /* Idempotent install — loading the script twice is a no-op. */
-  if (window.XSSGuard && window.HexGuard) return;
-
-  /* ======================================================================
-     PART 1 — ALLOW-LIST XSS SANITIZER
-     ====================================================================== */
-  var XSSGuard = (function () {
-
-    var ALLOWED_TAGS = new Set([
-      'a','abbr','b','bdi','bdo','blockquote','br','caption','cite','code',
-      'col','colgroup','dd','del','details','dfn','div','dl','dt','em',
-      'figcaption','figure','h1','h2','h3','h4','h5','h6','hr','i','img',
-      'ins','kbd','li','mark','ol','p','pre','q','rp','rt','ruby','s','samp',
-      'small','span','strong','sub','summary','sup','table','tbody','td',
-      'tfoot','th','thead','time','tr','u','ul','var','wbr'
-    ]);
-
-    var FORBID_TAGS = new Set([
-      'script','style','iframe','frame','frameset','object','embed','applet',
-      'link','meta','base','form','input','button','textarea','select',
-      'option','optgroup','svg','math','template','noscript','noembed',
-      'noframes','xmp','plaintext','title','head','body','html','marquee',
-      'bgsound','audio','video','source','track','canvas','portal','dialog',
-      'slot','param'
-    ]);
-
-    var ALLOWED_ATTRS = new Set([
-      'abbr','align','alt','cite','class','colspan','datetime','dir','height',
-      'href','hreflang','id','lang','loading','name','open','referrerpolicy',
-      'rel','reversed','role','rowspan','scope','size','span','src','start',
-      'target','title','type','value','width','decoding'
-    ]);
-
-    var URL_ATTRS = new Set([
-      'href','src','cite','action','formaction','poster','background',
-      'longdesc','usemap','xlink:href'
-    ]);
-
-    var SAFE_SCHEMES = /^(?:https?|mailto|tel|ftp):/i;
-    var DATA_IMAGE   = /^data:image\/(?:png|gif|jpe?g|webp|bmp|avif);base64,[a-z0-9+/=]+$/i;
-    var ATTR_NAME    = /^[a-z][a-z0-9-]*$/;
-    var CTRL_CHARS   = /[\u0000-\u0020\u007f-\u00a0\u1680\u2000-\u200f\u2028\u2029\u202f\u205f\u3000\ufeff]/g;
-
-    /* Strip control / zero-width characters used to smuggle "java\nscript:"
-       style schemes past naive filters. */
-    function compact(v) { return String(v).replace(CTRL_CHARS, ''); }
-
-    function isSafeURL(value, allowDataImage) {
-      var v = compact(value);
-      if (!v) return true;
-      if (v.charAt(0) === '#' || v.charAt(0) === '?' || v.charAt(0) === '/') return true;
-      if (v.indexOf('./') === 0 || v.indexOf('../') === 0) return true;
-      if (SAFE_SCHEMES.test(v)) return true;
-      if (allowDataImage && DATA_IMAGE.test(v)) return true;
-      return false;
-    }
-
-    function cleanNode(node, doc) {
-      /* Text is always safe once re-serialised. */
-      if (node.nodeType === 3) return doc.createTextNode(node.nodeValue);
-
-      /* Comments, CDATA, processing instructions — drop. */
-      if (node.nodeType !== 1) return null;
-
-      var tag = node.tagName.toLowerCase();
-      if (FORBID_TAGS.has(tag)) return null;
-
-      var keep = ALLOWED_TAGS.has(tag);
-      var target = keep ? doc.createElement(tag) : doc.createDocumentFragment();
-
-      if (keep) {
-        var attrs = Array.prototype.slice.call(node.attributes);
-        for (var i = 0; i < attrs.length; i++) {
-          var name  = attrs[i].name.toLowerCase();
-          var value = attrs[i].value;
-
-          if (!ATTR_NAME.test(name)) continue;                // weird names
-          if (name.indexOf('on') === 0) continue;             // onerror, onload, …
-          if (name === 'style') continue;                     // css exfil surface
-          if (!ALLOWED_ATTRS.has(name) &&
-              name.indexOf('aria-') !== 0 &&
-              name.indexOf('data-') !== 0) continue;
-
-          if (URL_ATTRS.has(name) &&
-              !isSafeURL(value, tag === 'img' && name === 'src')) continue;
-
-          try { target.setAttribute(name, value); } catch (e) { /* ignore */ }
-        }
-
-        if (tag === 'a' && target.getAttribute('href')) {
-          target.setAttribute('rel', 'noopener noreferrer nofollow');
-          if (!target.getAttribute('target')) target.setAttribute('target', '_blank');
-        }
-        if (tag === 'img') {
-          if (!target.hasAttribute('alt')) target.setAttribute('alt', '');
-          target.setAttribute('loading', 'lazy');
-          target.setAttribute('referrerpolicy', 'no-referrer');
-        }
-      }
-
-      var children = Array.prototype.slice.call(node.childNodes);
-      for (var c = 0; c < children.length; c++) {
-        var cleaned = cleanNode(children[c], doc);
-        if (cleaned) target.appendChild(cleaned);
-      }
-      return target;
-    }
-
-    /**
-     * Sanitize untrusted HTML.
-     * @param {string} dirty
-     * @returns {string} safe HTML
-     */
-    function sanitize(dirty) {
-      if (dirty == null) return '';
-      var doc = new DOMParser().parseFromString(
-        '<!doctype html><html><body>' + String(dirty), 'text/html'
-      );
-      var out = doc.createElement('div');
-      var kids = Array.prototype.slice.call(doc.body.childNodes);
-      for (var i = 0; i < kids.length; i++) {
-        var cleaned = cleanNode(kids[i], doc);
-        if (cleaned) out.appendChild(cleaned);
-      }
-      return out.innerHTML;
-    }
-
-    /**
-     * Sanitize and return a detached element ready to insert.
-     * @param {string} dirty
-     * @returns {HTMLElement}
-     */
-    function sanitizeToElement(dirty) {
-      var holder = document.createElement('div');
-      holder.innerHTML = sanitize(dirty);
-      return holder;
-    }
-
-    return {
-      sanitize: sanitize,
-      sanitizeToElement: sanitizeToElement,
-      ALLOWED_TAGS: ALLOWED_TAGS,
-      FORBID_TAGS: FORBID_TAGS,
-      ALLOWED_ATTRS: ALLOWED_ATTRS
-    };
-  })();
-
-  /* ======================================================================
-     PART 2 — RUNTIME HARDENING
-     ====================================================================== */
-  var HexGuard = (function () {
-
-    var config = {
-      autoStart:        true,        // boot on DOMContentLoaded
-      profile:          'balanced',  // 'balanced' | 'strict'
-      hotkeys:          true,
-      contextMenu:      true,
-      drag:             true,
-      selection:        true,
-      consoleBlackout:  false,       // off — SDR apps log status here
-      devtoolsDetect:   'log',       // 'off' | 'log' | 'punish'
-      sourceNoise:      false,       // off — mutates the live DOM
-      punishWindowMs:   60000,
-      punishStrikes:    3
-    };
-
-    var status = {
-      started: false,
-      hotkeys: false, contextMenu: false, drag: false, selection: false,
-      console: false, devtools: false, sourceNoise: false
-    };
-
-    var timers    = [];
-    var listeners = [];
-    var punishState = { last: 0, strikes: 0 };
-
-    /* --------------------------------------------------------- utilities */
-    function nowStr() {
-      var d = new Date();
-      return String(d.getHours()).padStart(2, '0') + ':' +
-             String(d.getMinutes()).padStart(2, '0') + ':' +
-             String(d.getSeconds()).padStart(2, '0');
-    }
-
-    function emit(type, detail) {
-      try {
-        document.dispatchEvent(new CustomEvent('hexguard:' + type, { detail: detail }));
-      } catch (e) { /* ignore */ }
-    }
-
-    function log(msg, level) {
-      emit('log', { time: nowStr(), message: msg, level: level || 'info' });
-    }
-
-    function isNative(fn) {
-      try {
-        return typeof fn === 'function' &&
-          /\{\s*\[native code\]\s*\}/.test(Function.prototype.toString.call(fn));
-      } catch (e) { return false; }
-    }
-
-    function exempt(target) {
-      if (!target || !target.closest) return false;
-      return !!target.closest('[data-hexguard-allow]');
-    }
-
-    function isFormField(target) {
-      if (!target || !target.closest) return false;
-      return !!target.closest(
-        'input, textarea, select, [contenteditable=""], [contenteditable="true"]'
-      );
-    }
-
-    function isMedia(target) {
-      if (!target || !target.closest) return false;
-      return !!target.closest('audio, video, canvas, picture');
-    }
-
-    function addListener(target, type, handler, options) {
-      target.addEventListener(type, handler, options);
-      listeners.push({ target: target, type: type, handler: handler, options: options });
-    }
-
-    /* ------------------------------------------------------------ punish */
-    function punish(reason) {
-      var t = Date.now();
-      if (t - punishState.last < config.punishWindowMs) {
-        punishState.strikes++;
-        if (punishState.strikes < config.punishStrikes) return;
-      } else {
-        punishState.strikes = 1;
-      }
-      punishState.last = t;
-
-      emit('punish', { reason: reason, time: t });
-      log('PUNISH: ' + reason, 'error');
-
-      if (config.devtoolsDetect === 'punish') {
-        try {
-          document.documentElement.innerHTML = '';
-          window.location.reload();
-        } catch (e) { /* ignore */ }
-      }
-    }
-
-    /* ------------------------------------------------------ DevTools watch */
-    function startAntiDevTools() {
-      if (status.devtools || config.devtoolsDetect === 'off') return;
-      status.devtools = true;
-
-      var TOL_MS       = 150;
-      var VIEWPORT_TOL = 240;
-      var strikes      = 0;
-
-      function tick() {
-        if (document.hidden) return;
-
-        /* Spoof detection: primitives we rely on were patched. */
-        if (!isNative(Date.now) ||
-            !isNative(window.eval) ||
-            !isNative(Function.prototype.toString)) {
-          log('runtime tampering detected', 'warn');
-          if (config.devtoolsDetect === 'punish') punish('runtime tampering detected');
-          return;
-        }
-
-        /* `debugger` only pauses when a debugger is attached. */
-        var t0 = performance.now();
-        // eslint-disable-next-line no-debugger
-        debugger;
-        var delta = performance.now() - t0;
-
-        var wDelta = Math.abs(window.outerWidth  - window.innerWidth);
-        var hDelta = Math.abs(window.outerHeight - window.innerHeight);
-
-        var suspicious = delta > TOL_MS ||
-                         wDelta > VIEWPORT_TOL ||
-                         hDelta > VIEWPORT_TOL;
-
-        strikes = suspicious ? strikes + 1 : Math.max(0, strikes - 1);
-
-        if (strikes >= 3) {
-          strikes = 0;
-          log('DevTools detected', 'warn');
-          if (config.devtoolsDetect === 'punish') punish('DevTools detected');
-        }
-      }
-
-      timers.push(window.setInterval(tick, 1000));
-      log('DevTools watchdog started');
-    }
-
-    /* -------------------------------------------------------------- hotkeys */
-    function startHotkeys() {
-      if (status.hotkeys || !config.hotkeys) return;
-      status.hotkeys = true;
-
-      var BLOCKED = [
-        { ctrl: false, shift: false, alt: false, meta: false, key: 'F12', code: 123, label: 'F12' },
-        { ctrl: true,  shift: true,  alt: false, meta: false, key: 'I', code: 73,  label: 'Ctrl+Shift+I' },
-        { ctrl: true,  shift: true,  alt: false, meta: false, key: 'J', code: 74,  label: 'Ctrl+Shift+J' },
-        { ctrl: true,  shift: true,  alt: false, meta: false, key: 'C', code: 67,  label: 'Ctrl+Shift+C' },
-        { ctrl: true,  shift: true,  alt: false, meta: false, key: 'K', code: 75,  label: 'Ctrl+Shift+K' },
-        { ctrl: true,  shift: false, alt: false, meta: false, key: 'U', code: 85,  label: 'Ctrl+U' },
-        { ctrl: false, shift: false, alt: true,  meta: true,  key: 'I', code: 73,  label: 'Cmd+Alt+I' },
-        { ctrl: false, shift: false, alt: true,  meta: true,  key: 'J', code: 74,  label: 'Cmd+Alt+J' },
-        { ctrl: false, shift: false, alt: true,  meta: true,  key: 'C', code: 67,  label: 'Cmd+Alt+C' }
-      ];
-
-      function match(ev, r) {
-        return r.ctrl === ev.ctrlKey && r.shift === ev.shiftKey &&
-               r.alt  === ev.altKey  && r.meta  === ev.metaKey &&
-               ((ev.key || '').toUpperCase() === r.key ||
-                ev.keyCode === r.code || ev.which === r.code);
-      }
-
-      addListener(document, 'keydown', function (ev) {
-        for (var i = 0; i < BLOCKED.length; i++) {
-          if (match(ev, BLOCKED[i])) {
-            /* preventDefault only — the app's own handlers still fire. */
-            ev.preventDefault();
-            log('blocked hotkey ' + BLOCKED[i].label);
-            return;
-          }
-        }
-      }, true);
-
-      log('hotkey lockdown active');
-    }
-
-    /* -------------------------------------------------------- context menu */
-    function startContextMenu() {
-      if (status.contextMenu || !config.contextMenu) return;
-      status.contextMenu = true;
-      addListener(document, 'contextmenu', function (ev) {
-        if (isFormField(ev.target) || exempt(ev.target)) return;
-        ev.preventDefault();
-        log('context menu blocked');
-      }, true);
-    }
-
-    /* --------------------------------------------------------------- drag */
-    function startDrag() {
-      if (status.drag || !config.drag) return;
-      status.drag = true;
-      addListener(document, 'dragstart', function (ev) {
-        if (isFormField(ev.target) || isMedia(ev.target) || exempt(ev.target)) return;
-        ev.preventDefault();
-      }, true);
-    }
-
-    /* ---------------------------------------------------------- selection */
-    function startSelection() {
-      if (status.selection || !config.selection) return;
-      status.selection = true;
-      addListener(document, 'selectstart', function (ev) {
-        if (isFormField(ev.target) || exempt(ev.target)) return;
-        ev.preventDefault();
-      }, true);
-    }
-
-    /* ------------------------------------------------------------ console */
-    function startConsoleBlackout() {
-      if (status.console || !config.consoleBlackout) return;
-      status.console = true;
-      var noop = function () { return null; };
-      var methods = [
-        'log','debug','warn','error','info','dir','dirxml','assert','table',
-        'trace','group','groupCollapsed','groupEnd','time','timeEnd','timeLog',
-        'profile','profileEnd','count','countReset'
-      ];
-      for (var i = 0; i < methods.length; i++) {
-        try { console[methods[i]] = noop; } catch (e) { /* frozen console */ }
-      }
-      log('console output blacked out');
-    }
-
-    /* -------------------------------------------------------- source noise */
-    var NOISE_SKIP = new Set([
-      'script','style','link','meta','title','textarea','input','select',
-      'option','iframe','canvas','svg','template','video','audio','picture',
-      'object','embed'
-    ]);
-
-    function rnd(min, max) {
-      return Math.floor(Math.random() * (max - min + 1)) + min;
-    }
-    function rndStr(min, max) {
-      var a = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-      var out = '', n = rnd(min, max);
-      for (var i = 0; i < n; i++) out += a.charAt(Math.floor(Math.random() * a.length));
-      return out;
-    }
-
-    function applyNoise() {
-      var body = document.body;
-      if (!body) return;
-      var els = body.querySelectorAll('*'), budget = 400;
-      for (var i = 0; i < els.length && budget > 0; i++) {
-        var el = els[i];
-        if (el.hasAttribute('data-hexguard-done')) continue;
-        if (el.closest('[data-hexguard-allow]')) continue;
-        if (NOISE_SKIP.has(el.tagName.toLowerCase())) continue;
-        el.setAttribute('data-hexguard-done', '');
-        budget--;
-
-        var ac = rnd(3, 10);
-        for (var a = 0; a < ac; a++) {
-          try { el.setAttribute(rndStr(6, 12), Math.random() < 0.5 ? rndStr(2, 8) : ''); }
-          catch (e) { /* invalid name, ignore */ }
-        }
-        var cc = rnd(1, 3);
-        for (var k = 0; k < cc; k++) {
-          try { el.classList.add(rndStr(6, 20)); } catch (e) { /* ignore */ }
-        }
-      }
-    }
-
-    function startSourceNoise() {
-      if (status.sourceNoise || !config.sourceNoise) return;
-      status.sourceNoise = true;
-      var run = function () { try { applyNoise(); } catch (e) { /* never break page */ } };
-      if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(run, { timeout: 2000 });
-      } else {
-        window.setTimeout(run, 700);
-      }
-      log('DOM source noise scheduled');
-    }
-
-    /* ----------------------------------------------------------- lifecycle */
-    function start(profile) {
-      if (profile === 'strict') {
-        config.profile = 'strict';
-        config.consoleBlackout = true;
-        config.devtoolsDetect  = 'punish';
-      }
-      if (status.started) return status;
-      status.started = true;
-      startHotkeys();
-      startContextMenu();
-      startDrag();
-      startSelection();
-      startConsoleBlackout();
-      startSourceNoise();
-      startAntiDevTools();
-      emit('start', status);
-      return status;
-    }
-
-    function stop() {
-      for (var i = 0; i < timers.length; i++) window.clearInterval(timers[i]);
-      timers.length = 0;
-      for (var j = 0; j < listeners.length; j++) {
-        var l = listeners[j];
-        try { l.target.removeEventListener(l.type, l.handler, l.options); } catch (e) { /* ignore */ }
-      }
-      listeners.length = 0;
-      status.started = false;
-      emit('stop', status);
-    }
-
-    function pause()  { stop(); }
-    function resume() { return start(); }
-
-    return {
-      config: config,
-      status: status,
-      start: start, stop: stop, pause: pause, resume: resume,
-      logEvent: log,
-      isNative: isNative,
-      randomInt: rnd, randomString: rndStr
-    };
-  })();
-
-  /* ======================================================================
-     PART 3 — EXPORT + AUTO-BOOT
-     ====================================================================== */
-  window.XSSGuard = XSSGuard;
-  window.HexGuard = HexGuard;
-
-  function boot() {
-    if (HexGuard.config.autoStart) HexGuard.start();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot, { once: true });
-  } else {
-    boot();
-  }
-
-})(window, document);
-</script>
-<script>
-   document.onkeydown = function(e) {
-if(event.keyCode == 123) {
-    return false;
-}
-if(e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)){
-    return false;
-}
-if(e.ctrlKey && e.shiftKey && e.keyCode == 'J'.charCodeAt(0)){
-    return false;
-}
-if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)){
-    return false;
-}
-if(e.ctrlKey && e.keyCode == 'C'.charCodeAt(0)){
-    return false;
-}
-if(e.ctrlKey && e.keyCode == 'X'.charCodeAt(0)){
-    return false;
-}
-if(e.ctrlKey && e.keyCode == 'Y'.charCodeAt(0)){
-    return false;
-}
-if(e.ctrlKey && e.keyCode == 'Z'.charCodeAt(0)){
-    return false;
-}
-if(e.ctrlKey && e.keyCode == 'V'.charCodeAt(0)){
-    return false;
-}
-if (e.keyCode == 67 && e.shiftKey && (e.ctrlKey || e.metaKey)){
-    return false;
-}
-if (e.keyCode == 'J'.charCodeAt(0) && e.altKey && (e.ctrlKey || e.metaKey)){
-    return false;
-}
-if (e.keyCode == 'I'.charCodeAt(0) && e.altKey && (e.ctrlKey || e.metaKey)){
-    return false;
-}
-if ((e.keyCode == 'V'.charCodeAt(0) && e.metaKey) || (e.metaKey && e.altKey)){
-    return false;
-}
-if (e.ctrlKey && e.shiftKey && e.keyCode == 'C'.charCodeAt(0)){
-    return false;
-}
-if(e.ctrlKey && e.keyCode == 'S'.charCodeAt(0)){
-    return false;
-}
-if(e.ctrlKey && e.keyCode == 'H'.charCodeAt(0)){
-    return false;
-}
-if(e.ctrlKey && e.keyCode == 'A'.charCodeAt(0)){
-    return false;
-}
-if(e.ctrlKey && e.keyCode == 'F'.charCodeAt(0)){
-    return false;
-}
-if(e.ctrlKey && e.keyCode == 'E'.charCodeAt(0)){
-    return false;
-}
-}
-if (document.addEventListener) {
-    document.addEventListener('contextmenu', function(e) {
-    e.preventDefault();
-    }, false);
-}else{
-    document.attachEvent('oncontextmenu', function() {
-    window.event.returnValue = false;
-    });
-}
-</script>
-
-
 </body>
 </html>
