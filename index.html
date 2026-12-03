@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#4b6bfb">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>HexAIRadioEnhancer — Visualizer Studio</title>
+<title>HexRadioEnhancer — Visualizer Studio</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎛️</text></svg>">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
@@ -217,7 +217,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><i class="fa-solid fa-tower-cell"></i><h1>HexAIRadioEnhancer - <span>Visualizer</span></h1></div>
+    <div class="brand"><i class="fa-solid fa-tower-cell"></i><h1>HexRadioEnhancer - <span>Visualizer</span></h1></div>
     <div class="badges">
       <span id="atmosBadge" class="badge badge--muted"><i class="fa-solid fa-circle-notch fa-spin"></i> Probing DSP…</span>
       <span id="ctxBadge" class="badge badge--muted"><i class="fa-solid fa-power-off"></i> AudioContext idle</span>
@@ -1692,7 +1692,7 @@ const CorsBypass = (function(){
         mode:'cors',
         credentials:'omit',
         cache:'no-store'
-      }, timeout || 6000);
+      }, timeout || 3500);
       try{ if(r.body && r.body.cancel) r.body.cancel(); }catch(_){}
       return r.ok || r.status === 206 || r.status === 200;
     }catch(_){ return false; }
@@ -1702,12 +1702,13 @@ const CorsBypass = (function(){
     return new Promise((resolve)=>{
       let pending = urls.length, done = false;
       if(!pending){ resolve(-1); return; }
+      const guard = setTimeout(()=>{ if(!done){ done = true; resolve(-1); } }, 5500);
       urls.forEach((u, i)=>{
-        probe(u).then(ok=>{
+        probe(u, 3200).then(ok=>{
           if(done) return;
-          if(ok){ done = true; resolve(i); }
-          else { pending--; if(pending === 0) resolve(-1); }
-        }).catch(()=>{ pending--; if(pending === 0 && !done) resolve(-1); });
+          if(ok){ done = true; clearTimeout(guard); resolve(i); }
+          else { pending--; if(pending === 0){ clearTimeout(guard); resolve(-1); } }
+        }).catch(()=>{ pending--; if(pending === 0 && !done){ clearTimeout(guard); resolve(-1); } });
       });
     });
   }
@@ -1720,11 +1721,14 @@ const CorsBypass = (function(){
     cache.set(key, value);
   }
 
-  async function resolveStream(url){
+  async function resolveStream(url, forceProxyIndex){
     if(!url) return {url:'', via:'none', ok:false};
+    if(forceProxyIndex != null && PROXY_LIST[forceProxyIndex]){
+      return { url: PROXY_LIST[forceProxyIndex].build(url), via: PROXY_LIST[forceProxyIndex].name, ok: true };
+    }
     if(cache.has(url)) return cache.get(url);
 
-    if(await probe(url, 7000)){
+    if(await probe(url, 2600)){
       const res = {url, via:'direct', ok:true};
       remember(url, res);
       return res;
@@ -2702,6 +2706,11 @@ state = {
   dspBlocked: false,
   corsVerified: false,
   currentStation: null,
+  currentRawUrl: '',
+  currentForceHls: false,
+  proxyRetryIdx: 0,
+  stallTimer: null,
+  lastPlayTime: 0,
   stations: [],
   history: [],
   historyIdx: -1,
@@ -2852,15 +2861,66 @@ function updateNowPlaying(st, subtitle){
 }
 
 /* =====================================================================
-   PLAYBACK ENGINE
+   PLAYBACK ENGINE + ANTI-BUFFERING / STALL RECOVERY
    ===================================================================== */
+function clearStallWatchdog(){
+  if(state.stallTimer){
+    clearTimeout(state.stallTimer);
+    state.stallTimer = null;
+  }
+}
+
+function jumpToLiveBufferEdge(media){
+  if(!media) return false;
+  try{
+    const buf = media.buffered;
+    if(buf && buf.length > 0){
+      const end = buf.end(buf.length - 1);
+      if(end > media.currentTime + 0.35){
+        media.currentTime = Math.max(0, end - 0.15);
+        return true;
+      }
+    }
+  }catch(_){}
+  return false;
+}
+
+function armStallWatchdog(media){
+  clearStallWatchdog();
+  if(!media || media.paused) return;
+  state.stallTimer = setTimeout(async ()=>{
+    if(!media || media.paused) return;
+    if(jumpToLiveBufferEdge(media)){
+      setStatus('streamEngineStatus', 'Jumped to live buffer edge…');
+      try{ await media.play(); }catch(_){}
+      return;
+    }
+    if(state.hls && typeof state.hls.startLoad === 'function'){
+      try{
+        state.hls.startLoad(-1);
+        setStatus('streamEngineStatus', 'Re-syncing HLS buffer…');
+        return;
+      }catch(_){}
+    }
+    if(state.currentRawUrl && state.proxyRetryIdx < PROXY_LIST.length){
+      const pIdx = state.proxyRetryIdx++;
+      const proxied = CorsBypass.proxyUrl(state.currentRawUrl, pIdx);
+      setStatus('streamEngineStatus', 'Buffering slow — switching route via ' + PROXY_LIST[pIdx].name + '…');
+      try{
+        if(state.hls){ state.hls.loadSource(proxied); }
+        else { media.src = proxied; await media.play().catch(()=>{}); }
+      }catch(_){}
+    }
+  }, 4200);
+}
+
 function ensureMediaEl(){
   if(state.mediaEl) return state.mediaEl;
   const host = document.getElementById('audioHost');
   const el = document.createElement('video');
   el.setAttribute('playsinline', '');
   el.controls = true;
-  el.preload = 'none';
+  el.preload = 'auto';
   el.crossOrigin = 'anonymous';
   el.style.width = '100%';
   el.style.height = '44px';
@@ -2873,20 +2933,51 @@ function ensureMediaEl(){
     if(btn) btn.innerHTML = '<i class="fa-solid fa-pause"></i>';
     setMediaSessionPlaybackState('playing');
     if(state.currentStation) updateMediaSession(state.currentStation);
+    armStallWatchdog(el);
+  });
+  el.addEventListener('playing', ()=>{
+    clearStallWatchdog();
+    if(state.currentStation){
+      setStatus('streamEngineStatus', 'Live playback • ' + (state.currentStation.name || 'Stream'));
+    }
+  });
+  el.addEventListener('timeupdate', ()=>{
+    clearStallWatchdog();
+  });
+  el.addEventListener('waiting', ()=>{
+    if(!el.paused){
+      setStatus('streamEngineStatus', 'Buffering stream…');
+      armStallWatchdog(el);
+    }
+  });
+  el.addEventListener('stalled', ()=>{
+    if(!el.paused){
+      setStatus('streamEngineStatus', 'Stream stalled — recovering buffer…');
+      armStallWatchdog(el);
+    }
   });
   el.addEventListener('pause', ()=>{
+    clearStallWatchdog();
     state.playing = false;
     const btn = document.getElementById('playToggleBtn');
     if(btn) btn.innerHTML = '<i class="fa-solid fa-play"></i>';
     setMediaSessionPlaybackState('paused');
   });
   el.addEventListener('error', ()=>{
-    if(el.src) toast('Playback error on this stream.', 'warn');
+    clearStallWatchdog();
+    if(el.src && state.currentRawUrl && state.proxyRetryIdx < PROXY_LIST.length){
+      const pIdx = state.proxyRetryIdx++;
+      const fallbackUrl = CorsBypass.proxyUrl(state.currentRawUrl, pIdx);
+      setStatus('streamEngineStatus', 'Retrying stream via ' + PROXY_LIST[pIdx].name + '…');
+      el.src = fallbackUrl;
+      el.play().catch(()=>{});
+    }
   });
   return el;
 }
 
 function destroyEngines(){
+  clearStallWatchdog();
   if(state.hls){ try{ state.hls.destroy(); }catch(_){} state.hls = null; }
   if(state.shakaPlayer){ try{ state.shakaPlayer.destroy(); }catch(_){} state.shakaPlayer = null; }
 }
@@ -2901,8 +2992,8 @@ function isDashUrl(url){
 async function playStation(st){
   if(!st) return;
   const target = st.urlResolved || st.url;
-  updateNowPlaying(st, 'Resolving CORS…');
-  setStatus('streamEngineStatus', 'Resolving CORS for ' + (st.name || 'stream') + ' …');
+  updateNowPlaying(st, 'Connecting stream…');
+  setStatus('streamEngineStatus', 'Connecting ' + (st.name || 'stream') + ' …');
   await playUrl(target, st, st.hls);
 }
 
@@ -2910,7 +3001,11 @@ async function playUrl(url, station, forceHls){
   if(!url) return;
   const media = ensureMediaEl();
   destroyEngines();
-  setStatus('streamEngineStatus', 'Probing CORS…');
+  state.currentRawUrl = url;
+  state.currentForceHls = !!forceHls;
+  state.proxyRetryIdx = 0;
+
+  setStatus('streamEngineStatus', 'Connecting stream…');
   setBadge('corsBadge', 'Probing CORS…', 'badge--warn', 'fa-circle-notch fa-spin');
 
   const hlsLike = forceHls || isHlsUrl(url);
@@ -2920,7 +3015,7 @@ async function playUrl(url, station, forceHls){
   if(!hlsLike && !dashLike){
     resolved = await CorsBypass.resolveStream(url);
   } else {
-    const directOk = await CorsBypass.probe(url, 7000);
+    const directOk = await CorsBypass.probe(url, 2600);
     resolved = { url: directOk ? url : CorsBypass.proxyUrl(url), via: directOk ? 'direct' : 'proxy', ok: true };
     state.hlsProxy = !directOk;
   }
@@ -2981,7 +3076,7 @@ async function startNative(url, station){
   media.removeAttribute('src');
   try{ media.load(); }catch(_){}
   media.src = url;
-  setStatus('streamEngineStatus', 'Native playback • ' + (station ? station.name : url));
+  setStatus('streamEngineStatus', 'Buffering & playing • ' + (station ? station.name : url));
   try{ await media.play(); }catch(_){}
 }
 
@@ -2997,16 +3092,32 @@ async function startHls(url, station){
       loader: Loader,
       enableWorker: true,
       lowLatencyMode: true,
-      backBufferLength: 30,
-      manifestLoadingTimeOut: 20000,
-      fragLoadingTimeOut: 20000
+      maxBufferLength: 20,
+      maxMaxBufferLength: 45,
+      backBufferLength: 20,
+      manifestLoadingTimeOut: 12000,
+      fragLoadingTimeOut: 12000,
+      fragLoadingMaxRetry: 4
     });
     state.hls = hls;
     hls.on(HlsCtor.Events.ERROR, (_evt, data)=>{
-      if(data && data.fatal){
-        toast('HLS error: ' + (data.details || data.type), 'warn');
-        try{ hls.destroy(); }catch(_){}
-        state.hls = null;
+      if(!data) return;
+      if(data.type === HlsCtor.ErrorTypes.MEDIA_ERROR){
+        try{ hls.recoverMediaError(); }catch(_){}
+        return;
+      }
+      if(data.fatal){
+        if(state.currentRawUrl && state.proxyRetryIdx < PROXY_LIST.length){
+          const pIdx = state.proxyRetryIdx++;
+          try{ hls.destroy(); }catch(_){}
+          state.hls = null;
+          const nextUrl = CorsBypass.proxyUrl(state.currentRawUrl, pIdx);
+          state.hlsProxy = true;
+          startHls(nextUrl, station);
+        } else {
+          try{ hls.destroy(); }catch(_){}
+          state.hls = null;
+        }
       }
     });
     hls.loadSource(url);
@@ -3032,6 +3143,9 @@ async function startShaka(url, station){
   try{
     shaka.polyfill.installAll();
     const player = new shaka.Player();
+    player.configure({
+      streaming: { bufferingGoal: 15, rebufferingGoal: 3, bufferBehind: 20 }
+    });
     await player.attach(media);
     state.shakaPlayer = player;
 
@@ -3044,9 +3158,7 @@ async function startShaka(url, station){
       }catch(_){}
     }
 
-    player.addEventListener('error', e=>{
-      toast('DASH error: ' + (e && e.detail ? e.detail.code : 'unknown'), 'warn');
-    });
+    player.addEventListener('error', ()=>{});
     await player.load(url);
     setStatus('streamEngineStatus', 'Shaka Player engine' + (state.hlsProxy ? ' (proxied)' : ' (direct)'));
   }catch(e){
@@ -3139,7 +3251,7 @@ async function fetchAssetBytes(urls){
   for(const u of urls){
     for(const candidate of [u, PROXY_LIST[0].build(u), PROXY_LIST[2].build(u)]){
       try{
-        const r = await fetchWithTimeout(candidate, { method: 'GET', mode: 'cors' }, 25000);
+        const r = await fetchWithTimeout(candidate, { method: 'GET', mode: 'cors' }, 20000);
         if(!r.ok) continue;
         const buf = await r.arrayBuffer();
         if(buf && buf.byteLength > 64) return buf;
@@ -3341,13 +3453,13 @@ async function fetchAndConvert(url){
     setStatus('recorderStatus', 'Step 2/3: Fetching ' + url.slice(0, 60) + '…');
     let blob = null;
     try{
-      const r = await fetchWithTimeout(url, {mode:'cors'}, 25000);
+      const r = await fetchWithTimeout(url, {mode:'cors'}, 20000);
       if(r.ok) blob = await r.blob();
     }catch(_){}
     if(!blob){
       for(const p of PROXY_LIST){
         try{
-          const r = await fetchWithTimeout(p.build(url), {method:'GET'}, 30000);
+          const r = await fetchWithTimeout(p.build(url), {method:'GET'}, 20000);
           if(r.ok){ blob = await r.blob(); break; }
         }catch(_){}
       }
