@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/shaka-player@5.3.6/dist/shaka-player.compiled.js" crossorigin="anonymous"></script>
+<script src="https://js.puter.com/v2/" async></script>
 <style>
 :root,[data-theme="corporate"]{--p:#4b6bfb;--pc:#fff;--s:#7b92b2;--sc:#fff;--a:#67cba0;--ac:#10241b;--n:#181a2a;--nc:#fff;--b1:#fff;--b2:#f2f2f2;--b3:#e6e6e6;--bc:#181a2a;--rounded-box:12px;--rounded-btn:10px;--tw-border:color-mix(in srgb,var(--bc) 15%,transparent);--tw-muted:color-mix(in srgb,var(--bc) 60%,transparent);--tw-muted-2:color-mix(in srgb,var(--bc) 45%,transparent);--tw-shadow:0 10px 30px color-mix(in srgb,var(--bc) 15%,transparent);--tw-hover:color-mix(in srgb,var(--bc) 8%,transparent)}
 *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -602,7 +603,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
       <div class="stream-engine">
         <div class="stream-engine__head">
           <h3><i class="fa-solid fa-satellite-dish"></i> Adaptive Stream Engine</h3>
-          <span class="hint">HLS.js · Shaka · Native</span>
+          <span class="hint">HLS.js · Shaka · Native · CORS</span>
         </div>
         <div class="stream-engine__row">
           <input id="streamUrlInput" class="ai-tuner__input" type="text" placeholder="https://… .m3u8 · .mpd · direct stream URL" spellcheck="false" autocomplete="off">
@@ -706,9 +707,9 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
       <div class="ai-tuner">
         <div class="ai-tuner__head">
           <h3><i class="fa-solid fa-robot"></i> AI Acoustic Tuner</h3>
-          <span class="badge badge--ok" id="aiModelBadge"><i class="fa-solid fa-bolt"></i> 5 free models · no key</span>
+          <span class="badge badge--ok" id="aiModelBadge"><i class="fa-solid fa-bolt"></i> Puter.js + 5 free models · no key</span>
         </div>
-        <p class="ai-tuner__desc">Real-time fetching &amp; loading across 5 keyless AI models (GPT-4o Mini, Mistral, Llama 3.3, Qwen 2.5, DeepSeek). Auto-enables Enhancer &amp; falls back to heuristics offline.</p>
+        <p class="ai-tuner__desc">Real-time fetching &amp; loading via Puter.js &amp; 5 keyless AI models (GPT-4o Mini, Mistral, Llama 3.3, Qwen 2.5, DeepSeek). Auto-enables Enhancer &amp; falls back to heuristics offline.</p>
         <div class="ai-models-bar" id="aiModelsBar">
           <span class="ai-model-pill" data-model="openai">GPT-4o Mini</span>
           <span class="ai-model-pill" data-model="mistral">Mistral</span>
@@ -736,8 +737,8 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
 
       <!-- ================= NEURAL AUDIO LAB ================= -->
       <div class="ai-tuner" id="neuralLab">
-        <div class="ai-tuner__head"><h3><i class="fa-solid fa-microchip"></i> Neural Audio Lab</h3><span class="hint">Whisper · Spectral ID · Llama · LRCLIB · keyless</span></div>
-        <p class="ai-tuner__desc">Speech-to-text, music identification, stream summarisation with realtime LRCLIB lyrics and natural-language station search. Runs on free keyless endpoints plus local in-browser models — no API key required.</p>
+        <div class="ai-tuner__head"><h3><i class="fa-solid fa-microchip"></i> Neural Audio Lab</h3><span class="hint">Whisper · Spectral ID · Puter/Llama · LRCLIB · keyless</span></div>
+        <p class="ai-tuner__desc">Speech-to-text, music identification, stream summarisation with realtime LRCLIB lyrics and natural-language station search. Runs on Puter.js &amp; free keyless endpoints plus local in-browser models — no API key required.</p>
         <div class="ai-tuner__row" style="margin-bottom:8px">
           <button id="sttBtn" class="btn"><i class="fa-solid fa-closed-captioning"></i> Transcribe 10s</button>
           <select id="sttModel" class="select" style="flex:0 0 auto" aria-label="Whisper model">
@@ -2201,7 +2202,7 @@ class Viz {
 }
 
 /* =====================================================================
-   CORS BYPASS — multi-proxy racing engine
+   CORS BYPASS — multi-proxy & serverless CORS-enabled racing engine
    ===================================================================== */
 const PROXY_LIST = [
   {name:'corsproxy.io', build:u=>'https://corsproxy.io/?url='+encodeURIComponent(u), stream:true},
@@ -2703,7 +2704,7 @@ function publishNowPlaying(track) {
 }
 
 /* =====================================================================
-   5 FREE MODELS · KEYLESS REAL-TIME AI FETCHING & LOADING
+   PUTER.JS + 5 FREE MODELS · KEYLESS REAL-TIME AI FETCHING & LOADING
    ===================================================================== */
 const AI_MODELS = [
   { id: 'openai',     label: 'GPT-4o Mini' },
@@ -2730,6 +2731,38 @@ function resetModelPills(){
   bar.querySelectorAll('.ai-model-pill').forEach(pill => {
     pill.classList.remove('is-fetching', 'is-active', 'is-failed');
   });
+}
+
+async function tryPuterChat(messages, modelId, timeoutMs){
+  const p = window.puter;
+  if(!p || !p.ai || typeof p.ai.chat !== 'function') return null;
+
+  const puterModelMap = {
+    'openai': 'gpt-4o-mini',
+    'mistral': 'mistral-large-latest',
+    'llama': 'meta-llama/Meta-Llama-3.3-70B-Instruct',
+    'qwen-coder': 'Qwen/Qwen2.5-Coder-32B-Instruct',
+    'deepseek': 'deepseek-chat'
+  };
+  const chatOpts = modelId && puterModelMap[modelId] ? { model: puterModelMap[modelId] } : undefined;
+
+  try{
+    const res = await Promise.race([
+      chatOpts ? p.ai.chat(messages, chatOpts) : p.ai.chat(messages),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('Puter timeout')), timeoutMs || 8000))
+    ]);
+    if(!res) return null;
+    if(typeof res === 'string') return res.trim() || null;
+    if(res.message && typeof res.message.content === 'string') return res.message.content.trim() || null;
+    if(Array.isArray(res.message && res.message.content)){
+      const joined = res.message.content.map(c => (typeof c === 'string' ? c : (c && c.text) || '')).join('').trim();
+      if(joined) return joined;
+    }
+    if(typeof res.text === 'string') return res.text.trim() || null;
+    return null;
+  }catch(_){
+    return null;
+  }
 }
 
 let _transformersPromise = null;
@@ -2812,6 +2845,14 @@ async function aiChat(messages, opts){
     updateModelPill(m.id, 'fetching');
     onProgress(`[${i + 1}/${modelsToTry.length}] Fetching ${m.label}…`);
 
+    const puterTxt = await tryPuterChat(messages, m.id, Math.min(perModelMs, 6500));
+    if(puterTxt){
+      updateModelPill(m.id, 'active');
+      const modelInfo = { id: m.id, label: 'Puter · ' + m.label };
+      if(opts.returnMeta) return { text: puterTxt, model: modelInfo };
+      return puterTxt;
+    }
+
     try{
       const r = await fetchWithTimeout('https://text.pollinations.ai/openai', {
         method: 'POST',
@@ -2863,7 +2904,15 @@ async function aiChat(messages, opts){
     updateModelPill(m.id, 'failed');
   }
 
-  onProgress('Trying proxied keyless endpoint…');
+  onProgress('Trying Puter.js & proxied keyless endpoint…');
+  const defaultPuter = await tryPuterChat(messages, null, 7500);
+  if(defaultPuter){
+    updateModelPill('openai', 'active');
+    const fallbackModel = { id: 'openai', label: 'Puter.js AI' };
+    if(opts.returnMeta) return { text: defaultPuter, model: fallbackModel };
+    return defaultPuter;
+  }
+
   const prompt = messages.map(m => (m.role === 'system' ? '[SYSTEM] ' : '') + m.content).join('\n\n');
   const directGetUrl = 'https://text.pollinations.ai/' + encodeURIComponent(prompt) + (opts.jsonMode ? '?json=true' : '');
   for(const candidate of [directGetUrl, PROXY_LIST[0].build(directGetUrl), PROXY_LIST[2].build(directGetUrl)]){
@@ -2885,10 +2934,16 @@ async function aiChat(messages, opts){
 }
 
 async function jinaRead(url){
-  const r = await fetchWithTimeout('https://r.jina.ai/' + url, {method:'GET'}, 25000);
-  if(!r.ok) throw new Error('Jina HTTP ' + r.status);
-  const txt = await r.text();
-  return txt.slice(0, 12000);
+  for(const candidate of ['https://r.jina.ai/' + url, PROXY_LIST[0].build('https://r.jina.ai/' + url)]){
+    try{
+      const r = await fetchWithTimeout(candidate, {method:'GET'}, 25000);
+      if(r.ok){
+        const txt = await r.text();
+        if(txt) return txt.slice(0, 12000);
+      }
+    }catch(_){}
+  }
+  throw new Error('Jina reader unavailable');
 }
 
 /* =====================================================================
@@ -4275,7 +4330,7 @@ async function runSummarize(){
     let lrc = null;
     try{ lrc = await fetchLrclibLyrics(st); }catch(_){ lrc = null; }
 
-    out.textContent = 'Summarising with free AI models…';
+    out.textContent = 'Summarising with Puter.js & free AI models…';
     const payload = [
       'Station: ' + st.name,
       'Country: ' + (st.country || 'unknown') + ' (' + (st.countryCode || '??') + ')',
@@ -4420,7 +4475,7 @@ async function runNlSearch(){
 }
 
 /* =====================================================================
-   AI ACOUSTIC TUNER (5 FREE MODELS · REAL-TIME FETCHING & LOADING)
+   AI ACOUSTIC TUNER (PUTER.JS + 5 FREE MODELS · REAL-TIME FETCHING & LOADING)
    ===================================================================== */
 function normalizeTuneObject(raw){
   if(!raw || typeof raw !== 'object') return null;
@@ -4482,7 +4537,7 @@ async function aiTune(desc, apply){
   if(applyBtn) applyBtn.disabled = true;
   if(autoBtn) autoBtn.disabled = true;
   setBadge('aiModelBadge', 'Fetching AI…', 'badge--warn', 'fa-circle-notch fa-spin');
-  status.textContent = 'Real-time fetching across 5 free models…';
+  status.textContent = 'Real-time fetching via Puter.js & 5 free models…';
 
   let tune = null;
   let usedModel = null;
