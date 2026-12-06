@@ -213,6 +213,19 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
 .toast--ok{border-left-color:#22c55e}
 @keyframes slideIn{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
 @media(max-width:640px){.app{padding:10px 10px max(18px,env(safe-area-inset-bottom,18px))}.topbar{padding:10px 12px;gap:8px;margin-bottom:12px}.panel{padding:12px}.enhancer,.converter,.ai-tuner,.stream-engine,.recorder,.viz-controls{padding:12px}.nowplaying{padding:10px;gap:10px}.np__art{width:44px;height:44px;flex-basis:44px}}
+
+/* === Dedicated Lyrics, AI Lyrics & Summarizer Studio Tabs === */
+.studio-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--tw-border)}
+.studio-tab{min-height:34px;padding:6px 12px;border-radius:8px;border:1px solid var(--tw-border);background:var(--b2);color:var(--tw-muted);font-size:.76rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.studio-tab:hover{background:var(--tw-hover);color:var(--bc)}
+.studio-tab.is-active{background:var(--p);color:var(--pc);border-color:transparent}
+.lyrics-box{background:var(--b2);border:1px solid var(--tw-border);border-radius:10px;padding:12px;margin-top:8px;max-height:320px;overflow-y:auto;white-space:pre-wrap;font-size:.83rem;line-height:1.6;color:var(--bc);user-select:text;-webkit-user-select:text}
+.lyrics-split{display:grid;grid-template-columns:1fr;gap:10px;margin-top:8px}
+@media(min-width:768px){.lyrics-split.has-trans{grid-template-columns:1fr 1fr}}
+.lyrics-pane{background:var(--b2);border:1px solid var(--tw-border);border-radius:10px;padding:12px;max-height:340px;overflow-y:auto;white-space:pre-wrap;font-size:.83rem;line-height:1.6;color:var(--bc);user-select:text;-webkit-user-select:text}
+.lyrics-pane__head{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--p);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.lyrics-line{padding:2px 4px;border-radius:5px;transition:background .15s}
+.lyrics-line.is-now{background:color-mix(in srgb,var(--p) 22%,transparent);font-weight:700;color:var(--p)}
 </style>
 </head>
 <body>
@@ -735,202 +748,306 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
         <div class="ai-tuner__status" id="aiTunerStatus">Online · Ready for real-time fetching &amp; loading.</div>
       </div>
 
-      <!-- ================= NEURAL AUDIO LAB ================= -->
+      <!-- ================= NEURAL AUDIO LAB & LYRICS / SUMMARIZER STUDIO ================= -->
       <div class="ai-tuner" id="neuralLab">
-        <div class="ai-tuner__head"><h3><i class="fa-solid fa-microchip"></i> Neural Audio Lab</h3><span class="hint">Whisper · Spectral ID · Puter/Llama · LRCLIB · keyless</span></div>
-        <p class="ai-tuner__desc">Speech-to-text, music identification, stream summarisation with realtime LRCLIB lyrics and natural-language station search. Runs on Puter.js &amp; free keyless endpoints plus local in-browser models — no API key required.</p>
-        <div class="ai-tuner__row" style="margin-bottom:8px">
-          <button id="sttBtn" class="btn"><i class="fa-solid fa-closed-captioning"></i> Transcribe 10s</button>
-          <select id="sttModel" class="select" style="flex:0 0 auto" aria-label="Whisper model">
-            <option value="Xenova/whisper-tiny.en" selected>Whisper Tiny (EN)</option>
-            <option value="Xenova/whisper-tiny">Whisper Tiny (multi)</option>
-            <option value="Xenova/whisper-base.en">Whisper Base (EN)</option>
-            <option value="af">Afrikaans</option>
-            <option value="sq">Albanian - (Shqip)</option>
-            <option value="am">Amharic - (አማርኛ)</option>
-            <option value="ar">Arabic - (العربية)</option>
-            <option value="an">Aragonese - (Aragonés)</option>
-            <option value="hy">Armenian - (Հայերեն)</option>
-            <option value="ast">Asturian - (Asturianu)</option>
-            <option value="ay">Aymara - (Aymar aru)</option>
-            <option value="az">Azerbaijani - (Azərbaycan dili)</option>
-            <option value="eu">Basque - (Euskara)</option>
-            <option value="be">Belarusian - (Беларуская)</option>
-            <option value="bn">Bengali - (বাংলা)</option>
-            <option value="brx">Bodo - (बर')</option>
-            <option value="bs">Bosnian - (Bosanski)</option>
-            <option value="br">Breton - (Brezhoneg)</option>
-            <option value="bg">Bulgarian - (Български)</option>
-            <option value="ca">Catalan - (Català)</option>
-            <option value="ckb">Central - Kurdish (کوردی)</option>
-            <option value="ce">Chechen (Нохчийн мотт)</option>
-            <option value="zh">Chinese (中文)</option>
-            <option value="zh-HK">Chinese Hong Kong - (中文 - 香港)</option>
-            <option value="zh-CN">Chinese Simplified - (中文简体)</option>
-            <option value="zh-TW">Chinese Traditional - (中文繁體)</option>
-            <option value="co">Corsican - (Corsu)</option>
-            <option value="hr">Croatian - (Hrvatski)</option>
-            <option value="cs">Czech - (Čeština)</option>
-            <option value="da">Danish - (Dansk)</option>
-            <option value="dv">Dhivehi - (ދިވެހި)</option>
-            <option value="nl">Dutch (Nederlands)</option>
-            <option value="dz">Dzongkha (རྫོང་ཁ)</option>
-            <option value="en">English</option>
-            <option value="en-AU">English (Australia)</option>
-            <option value="en-CA">English (Canada)</option>
-            <option value="en-IN">English (India)</option>
-            <option value="en-NZ">English (New Zealand)</option>
-            <option value="en-ZA">English (South Africa)</option>
-            <option value="en-GB">English (United Kingdom)</option>
-            <option value="en-US">English (United States)</option>
-            <option value="eo">Esperanto</option>
-            <option value="et">Estonian (Eesti)</option>
-            <option value="ee">Ewe (Eʋegbe)</option>
-            <option value="fo">Faroese - (Føroyskt)</option>
-            <option value="fil">Filipino (Wikang Filipino)</option>
-            <option value="fi">Finnish (Suomi)</option>
-            <option value="fr">French (Français)</option>
-            <option value="fr-CA">French Canada - (Français Canada)</option>
-            <option value="fr-FR">French France - (Français France)</option>
-            <option value="fr-CH">French Switzerland - (Français Suisse)</option>
-            <option value="gl">Galician - (Galego)</option>
-            <option value="ka">Georgian - (ქართული)</option>
-            <option value="de">German - (Deutsch)</option>
-            <option value="de-AT">German Austria  - (Deutsch Österreich)</option>
-            <option value="de-DE">German Germany  - (Deutsch Deutschland)</option>
-            <option value="de-LI">German Liechtenstein  - (Deutsch Liechtenstein)</option>
-            <option value="de-CH">German Switzerland  - (Deutsch Schweiz)</option>
-            <option value="el">Greek - (Ελληνικά)</option>
-            <option value="gn">Guarani - (Avañe'ẽ)</option>
-            <option value="gu">Gujarati - (ગુજરાતી)</option>
-            <option value="ha">Hausa - (هَوُسَ)</option>
-            <option value="haw">Hawaiian - (ʻŌlelo Hawaiʻi)</option>
-            <option value="he">Hebrew - (עברית)</option>
-            <option value="hi">Hindi - (हिन्दी)</option>
-            <option value="hu">Hungarian - (Magyar)</option>
-            <option value="is">Icelandic - (Íslenska)</option>
-            <option value="id">Indonesian - (Bahasa Indonesia)</option>
-            <option value="ia">Interlingua</option>
-            <option value="iu">Inuktitut - (ᐃᓄᒃᑎᑐᑦ)</option>
-            <option value="ga">Irish - (Gaeilge)</option>
-            <option value="it">Italian - (Italiano)</option>
-            <option value="it-IT">Italian Italy - (Italiano Italia)</option>
-            <option value="it-CH">Italian Switzerland - (Italiano - Svizzera)</option>
-            <option value="ja">Japanese - (日本語)</option>
-            <option value="kl">Kalaallisut - (Kalaallisut)</option>
-            <option value="kn">Kannada - (ಕನ್ನಡ)</option>
-            <option value="ks">Kashmiri - (कॉशुर / كٲشُر‎)</option>
-            <option value="kk">Kazakh - (Қазақ тілі)</option>
-            <option value="km">Khmer - (ខ្មែរ)</option>
-            <option value="rw">Kinyarwanda - (Ikinyarwanda)</option>
-            <option value="ko">Korean - (한국어)</option>
-            <option value="ku">Kurdish - (Kurdî)</option>
-            <option value="ky">Kyrgyz - (Кыргызча)</option>
-            <option value="lo">Lao - (ລາວ)</option>
-            <option value="la">Latin - (Latina)</option>
-            <option value="lv">Latvian - (Latviešu)</option>
-            <option value="ln">Lingala - (Lingála)</option>
-            <option value="lt">Lithuanian - (Lietuvių)</option>
-            <option value="lg">Luganda - (Luganda)</option>
-            <option value="lb">Luxembourgish - (Lëtzebuergesch)</option>
-            <option value="mk">Macedonian - (Македонски)</option>
-            <option value="mai">Maithili - (मैथिली)</option>
-            <option value="ms">Malay - (Bahasa Melayu)</option>
-            <option value="ml">Malayalam - (മലയാളം)</option>
-            <option value="mt">Maltese - (Malti)</option>
-            <option value="mni">Manipuri - (ꯃꯅꯤꯄꯨꯔꯤ)</option>
-            <option value="mr">Marathi - (मराठी)</option>
-            <option value="mn">Mongolian - (Монгол)</option>
-            <option value="ne">Nepali - (नेपाली)</option>
-            <option value="nso">Northern Sotho - (Sesotho sa Leboa)</option>
-            <option value="no">Norwegian (Norsk)</option>
-            <option value="nb">Norwegian Bokmål - (Norsk bokmål)</option>
-            <option value="nn">Norwegian Nynorsk - (Nynorsk)</option>
-            <option value="oc">Occitan</option>
-            <option value="or">Oriya - (ଓଡ଼ିଆ)</option>
-            <option value="om">Oromo - (Afaan Oromoo)</option>
-            <option value="os">Ossetian - (Ирон æвзаг)</option>
-            <option value="ps">Pashto - (پښتو)</option>
-            <option value="fa">Persian - (فارسی)</option>
-            <option value="pl">Polish - (Polski)</option>
-            <option value="pt">Portuguese - (Português)</option>
-            <option value="pt-BR">Portuguese Brazil - (Português Brasil)</option>
-            <option value="pt-PT">Portuguese Portugal - (Português Portugal)</option>
-            <option value="pa">Punjabi - (ਪੰਜਾਬੀ)</option>
-            <option value="qu">Quechua - (Runa Simi)</option>
-            <option value="ro">Romanian - (Română)</option>
-            <option value="mo">Romanian  Moldova - (Română Moldova)</option>
-            <option value="rm">Romansh - (Rumantsch)</option>
-            <option value="ru">Russian - (Русский)</option>
-            <option value="sm">Samoan - (Gagana Samoa)</option>
-            <option value="sat">Santali - (ᱥᱟᱱᱛᱟᱲᱤ)</option>
-            <option value="sc">Sardinian - (Sardu)</option>
-            <option value="gd">Scottish Gaelic - (Gàidhlig)</option>
-            <option value="sr">Serbian - (Српски)</option>
-            <option value="sh">Serbo_Croatian - (Srpskohrvatski)</option>
-            <option value="sn">Shona - (ChiShona)</option>
-            <option value="sd">Sindhi - (سنڌي)</option>
-            <option value="si">Sinhala - (සිංහල)</option>
-            <option value="sk">Slovak - (Slovenčina)</option>
-            <option value="sl">Slovenian - (Slovenščina)</option>
-            <option value="so">Somali - (Soomaali)</option>
-            <option value="st">Southern - Sotho (Sesotho)</option>
-            <option value="es">Spanish - (Español)</option>
-            <option value="es-AR">Spanish  Argentina  - (Español Argentina)</option>
-            <option value="es-419">Spanish  Latin America  - (Español Latinoamérica)</option>
-            <option value="es-MX">Spanish  Mexico  - (Español  México)</option>
-            <option value="es-ES">Spanish  Spain  - (Español España)</option>
-            <option value="es-US">Spanish  United States  - (Español Estados Unidos)</option>
-            <option value="su">Sundanese - (Basa Sunda)</option>
-            <option value="sw">Swahili - (Kiswahili)</option>
-            <option value="sv">Swedish - (Svenska)</option>
-            <option value="tg">Tajik - (Тоҷикӣ)</option>
-            <option value="ta">Tamil - (தமிழ்)</option>
-            <option value="tt">Tatar - (Татар)</option>
-            <option value="te">Telugu - (తెలుగు)</option>
-            <option value="th">Thai - (ไทย)</option>
-            <option value="ti">Tigrinya - (ትግርኛ)</option>
-            <option value="to">Tongan - (Lea fakatonga)</option>
-            <option value="tn">Tswana - (Setswana)</option>
-            <option value="tr">Turkish - (Türkçe)</option>
-            <option value="tk">Turkmen - (Türkmençe)</option>
-            <option value="tw">Twi - (Twi)</option>
-            <option value="udm">Udmurt - (Удмурт кыл)</option>
-            <option value="uk">Ukrainian - (Українська)</option>
-            <option value="ur">Urdu - (اردو)</option>
-            <option value="ug">Uyghur - (ئۇيغۇرچە)</option>
-            <option value="uz">Uzbek - (O'zbek)</option>
-            <option value="ve">Venda - (Tshivenḓa)</option>
-            <option value="vi">Vietnamese - (Tiếng Việt)</option>
-            <option value="wa">Walloon - (Walon)</option>
-            <option value="cy">Welsh - (Cymraeg)</option>
-            <option value="fy">Western Frisian - (Frysk)</option>
-            <option value="wo">Wolof - (Wollof)</option>
-            <option value="xh">Xhosa - (isiXhosa)</option>
-            <option value="yi">Yiddish - (ייִדיש)</option>
-            <option value="yo">Yoruba - (Èdè Yorùbá)</option>
-            <option value="za">Zhuang - (Saɯ cueŋƅ)</option>
-            <option value="zu">Zulu - (isiZulu)</option>
-          </select>
-          <button id="musicIdBtn" class="btn"><i class="fa-solid fa-music"></i> Identify Music</button>
-          <button id="summarizeBtn" class="btn"><i class="fa-solid fa-align-left"></i> Summarise Stream</button>
-        </div>
-        <div id="sttOutput" class="ai-tuner__status" style="min-height:32px;white-space:pre-wrap"></div>
-        <div class="progress-bar" id="neuralProgress" hidden><div class="progress-fill" id="neuralProgressFill"></div></div>
+        <div class="ai-tuner__head"><h3><i class="fa-solid fa-microchip"></i> Neural Audio Lab</h3><span class="hint">Whisper · Spectral ID · Lyrics · AI Translate · Summarizer</span></div>
+        <p class="ai-tuner__desc">Speech-to-text, music identification, realtime LRCLIB lyrics, AI lyrics generation, AI translation, track analysis &amp; dedicated Summarizer tab.</p>
 
-        <div class="ai-tuner__row" style="margin-top:10px">
-          <input id="nlQueryInput" class="ai-tuner__input" type="text" placeholder="Find me a Bengali news station…">
-          <button id="nlSearchBtn" class="btn btn--primary"><i class="fa-solid fa-wand-magic-sparkles"></i> Smart Search</button>
+        <div class="studio-tabs" id="studioTabs">
+          <button class="studio-tab is-active" data-studio-tab="lab"><i class="fa-solid fa-waveform"></i> Audio Lab &amp; Analyze</button>
+          <button class="studio-tab" data-studio-tab="lyrics"><i class="fa-solid fa-music"></i> Lyrics &amp; AI Translate</button>
+          <button class="studio-tab" data-studio-tab="ai-lyrics"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Lyrics Studio</button>
+          <button class="studio-tab" data-studio-tab="summarizer"><i class="fa-solid fa-align-left"></i> Summarizer</button>
         </div>
-        <div class="ai-tuner__quick" id="nlQuick">
-          <button class="chip" data-nl="Find me a Bengali news station">Bengali news</button>
-          <button class="chip" data-nl="Jazz radio from New York">NY jazz</button>
-          <button class="chip" data-nl="Lo-fi hip hop for studying">Lo-fi study</button>
-          <button class="chip" data-nl="Classical music from Germany">German classical</button>
-          <button class="chip" data-nl="Brazilian samba or bossa nova">Brazil samba</button>
-          <button class="chip" data-nl="Talk radio in Spanish from Spain">Spanish talk</button>
+
+        <!-- TAB 1: AUDIO LAB & ANALYZE CURRENT TRACK -->
+        <div id="tab-lab">
+          <div class="ai-tuner__row" style="margin-bottom:8px">
+            <button id="sttBtn" class="btn"><i class="fa-solid fa-closed-captioning"></i> Transcribe 10s</button>
+            <select id="sttModel" class="select" style="flex:0 0 auto" aria-label="Whisper model">
+              <option value="Xenova/whisper-tiny.en" selected>Whisper Tiny (EN)</option>
+              <option value="Xenova/whisper-tiny">Whisper Tiny (multi)</option>
+              <option value="Xenova/whisper-base.en">Whisper Base (EN)</option>
+              <option value="af">Afrikaans</option>
+              <option value="sq">Albanian - (Shqip)</option>
+              <option value="am">Amharic - (አማርኛ)</option>
+              <option value="ar">Arabic - (العربية)</option>
+              <option value="an">Aragonese - (Aragonés)</option>
+              <option value="hy">Armenian - (Հայերեն)</option>
+              <option value="ast">Asturian - (Asturianu)</option>
+              <option value="ay">Aymara - (Aymar aru)</option>
+              <option value="az">Azerbaijani - (Azərbaycan dili)</option>
+              <option value="eu">Basque - (Euskara)</option>
+              <option value="be">Belarusian - (Беларуская)</option>
+              <option value="bn">Bengali - (বাংলা)</option>
+              <option value="brx">Bodo - (बर')</option>
+              <option value="bs">Bosnian - (Bosanski)</option>
+              <option value="br">Breton - (Brezhoneg)</option>
+              <option value="bg">Bulgarian - (Български)</option>
+              <option value="ca">Catalan - (Català)</option>
+              <option value="ckb">Central - Kurdish (کوردی)</option>
+              <option value="ce">Chechen (Нохчийн мотт)</option>
+              <option value="zh">Chinese (中文)</option>
+              <option value="zh-HK">Chinese Hong Kong - (中文 - 香港)</option>
+              <option value="zh-CN">Chinese Simplified - (中文简体)</option>
+              <option value="zh-TW">Chinese Traditional - (中文繁體)</option>
+              <option value="co">Corsican - (Corsu)</option>
+              <option value="hr">Croatian - (Hrvatski)</option>
+              <option value="cs">Czech - (Čeština)</option>
+              <option value="da">Danish - (Dansk)</option>
+              <option value="dv">Dhivehi - (ދިވެހި)</option>
+              <option value="nl">Dutch (Nederlands)</option>
+              <option value="dz">Dzongkha (རྫོང་ཁ)</option>
+              <option value="en">English</option>
+              <option value="en-AU">English (Australia)</option>
+              <option value="en-CA">English (Canada)</option>
+              <option value="en-IN">English (India)</option>
+              <option value="en-NZ">English (New Zealand)</option>
+              <option value="en-ZA">English (South Africa)</option>
+              <option value="en-GB">English (United Kingdom)</option>
+              <option value="en-US">English (United States)</option>
+              <option value="eo">Esperanto</option>
+              <option value="et">Estonian (Eesti)</option>
+              <option value="ee">Ewe (Eʋegbe)</option>
+              <option value="fo">Faroese - (Føroyskt)</option>
+              <option value="fil">Filipino (Wikang Filipino)</option>
+              <option value="fi">Finnish (Suomi)</option>
+              <option value="fr">French (Français)</option>
+              <option value="fr-CA">French Canada - (Français Canada)</option>
+              <option value="fr-FR">French France - (Français France)</option>
+              <option value="fr-CH">French Switzerland - (Français Suisse)</option>
+              <option value="gl">Galician - (Galego)</option>
+              <option value="ka">Georgian - (ქართული)</option>
+              <option value="de">German - (Deutsch)</option>
+              <option value="de-AT">German Austria  - (Deutsch Österreich)</option>
+              <option value="de-DE">German Germany  - (Deutsch Deutschland)</option>
+              <option value="de-LI">German Liechtenstein  - (Deutsch Liechtenstein)</option>
+              <option value="de-CH">German Switzerland  - (Deutsch Schweiz)</option>
+              <option value="el">Greek - (Ελληνικά)</option>
+              <option value="gn">Guarani - (Avañe'ẽ)</option>
+              <option value="gu">Gujarati - (ગુજરાતી)</option>
+              <option value="ha">Hausa - (هَوُسَ)</option>
+              <option value="haw">Hawaiian - (ʻŌlelo Hawaiʻi)</option>
+              <option value="he">Hebrew - (עברית)</option>
+              <option value="hi">Hindi - (हिन्दी)</option>
+              <option value="hu">Hungarian - (Magyar)</option>
+              <option value="is">Icelandic - (Íslenska)</option>
+              <option value="id">Indonesian - (Bahasa Indonesia)</option>
+              <option value="ia">Interlingua</option>
+              <option value="iu">Inuktitut - (ᐃᓄᒃᑎᑐᑦ)</option>
+              <option value="ga">Irish - (Gaeilge)</option>
+              <option value="it">Italian - (Italiano)</option>
+              <option value="it-IT">Italian Italy - (Italiano Italia)</option>
+              <option value="it-CH">Italian Switzerland - (Italiano - Svizzera)</option>
+              <option value="ja">Japanese - (日本語)</option>
+              <option value="kl">Kalaallisut - (Kalaallisut)</option>
+              <option value="kn">Kannada - (ಕನ್ನಡ)</option>
+              <option value="ks">Kashmiri - (कॉशुर / كٲشُر‎)</option>
+              <option value="kk">Kazakh - (Қазақ тілі)</option>
+              <option value="km">Khmer - (ខ្មែរ)</option>
+              <option value="rw">Kinyarwanda - (Ikinyarwanda)</option>
+              <option value="ko">Korean - (한국어)</option>
+              <option value="ku">Kurdish - (Kurdî)</option>
+              <option value="ky">Kyrgyz - (Кыргызча)</option>
+              <option value="lo">Lao - (ລາວ)</option>
+              <option value="la">Latin - (Latina)</option>
+              <option value="lv">Latvian - (Latviešu)</option>
+              <option value="ln">Lingala - (Lingála)</option>
+              <option value="lt">Lithuanian - (Lietuvių)</option>
+              <option value="lg">Luganda - (Luganda)</option>
+              <option value="lb">Luxembourgish - (Lëtzebuergesch)</option>
+              <option value="mk">Macedonian - (Македонски)</option>
+              <option value="mai">Maithili - (मैथिली)</option>
+              <option value="ms">Malay - (Bahasa Melayu)</option>
+              <option value="ml">Malayalam - (മലയാളം)</option>
+              <option value="mt">Maltese - (Malti)</option>
+              <option value="mni">Manipuri - (ꯃꯅꯤꯄꯨꯔꯤ)</option>
+              <option value="mr">Marathi - (मराठी)</option>
+              <option value="mn">Mongolian - (Монгол)</option>
+              <option value="ne">Nepali - (नेपाली)</option>
+              <option value="nso">Northern Sotho - (Sesotho sa Leboa)</option>
+              <option value="no">Norwegian (Norsk)</option>
+              <option value="nb">Norwegian Bokmål - (Norsk bokmål)</option>
+              <option value="nn">Norwegian Nynorsk - (Nynorsk)</option>
+              <option value="oc">Occitan</option>
+              <option value="or">Oriya - (ଓଡ଼ିଆ)</option>
+              <option value="om">Oromo - (Afaan Oromoo)</option>
+              <option value="os">Ossetian - (Ирон æвзаг)</option>
+              <option value="ps">Pashto - (پښتو)</option>
+              <option value="fa">Persian - (فارسی)</option>
+              <option value="pl">Polish - (Polski)</option>
+              <option value="pt">Portuguese - (Português)</option>
+              <option value="pt-BR">Portuguese Brazil - (Português Brasil)</option>
+              <option value="pt-PT">Portuguese Portugal - (Português Portugal)</option>
+              <option value="pa">Punjabi - (ਪੰਜਾਬੀ)</option>
+              <option value="qu">Quechua - (Runa Simi)</option>
+              <option value="ro">Romanian - (Română)</option>
+              <option value="mo">Romanian  Moldova - (Română Moldova)</option>
+              <option value="rm">Romansh - (Rumantsch)</option>
+              <option value="ru">Russian - (Русский)</option>
+              <option value="sm">Samoan - (Gagana Samoa)</option>
+              <option value="sat">Santali - (ᱥᱟᱱᱛᱟᱲᱤ)</option>
+              <option value="sc">Sardinian - (Sardu)</option>
+              <option value="gd">Scottish Gaelic - (Gàidhlig)</option>
+              <option value="sr">Serbian - (Српски)</option>
+              <option value="sh">Serbo_Croatian - (Srpskohrvatski)</option>
+              <option value="sn">Shona - (ChiShona)</option>
+              <option value="sd">Sindhi - (سنڌي)</option>
+              <option value="si">Sinhala - (සිංහල)</option>
+              <option value="sk">Slovak - (Slovenčina)</option>
+              <option value="sl">Slovenian - (Slovenščina)</option>
+              <option value="so">Somali - (Soomaali)</option>
+              <option value="st">Southern - Sotho (Sesotho)</option>
+              <option value="es">Spanish - (Español)</option>
+              <option value="es-AR">Spanish  Argentina  - (Español Argentina)</option>
+              <option value="es-419">Spanish  Latin America  - (Español Latinoamérica)</option>
+              <option value="es-MX">Spanish  Mexico  - (Español  México)</option>
+              <option value="es-ES">Spanish  Spain  - (Español España)</option>
+              <option value="es-US">Spanish  United States  - (Español Estados Unidos)</option>
+              <option value="su">Sundanese - (Basa Sunda)</option>
+              <option value="sw">Swahili - (Kiswahili)</option>
+              <option value="sv">Swedish - (Svenska)</option>
+              <option value="tg">Tajik - (Тоҷикӣ)</option>
+              <option value="ta">Tamil - (தமிழ்)</option>
+              <option value="tt">Tatar - (Татар)</option>
+              <option value="te">Telugu - (తెలుగు)</option>
+              <option value="th">Thai - (ไทย)</option>
+              <option value="ti">Tigrinya - (ትግርኛ)</option>
+              <option value="to">Tongan - (Lea fakatonga)</option>
+              <option value="tn">Tswana - (Setswana)</option>
+              <option value="tr">Turkish - (Türkçe)</option>
+              <option value="tk">Turkmen - (Türkmençe)</option>
+              <option value="tw">Twi - (Twi)</option>
+              <option value="udm">Udmurt - (Удмурт кыл)</option>
+              <option value="uk">Ukrainian - (Українська)</option>
+              <option value="ur">Urdu - (اردو)</option>
+              <option value="ug">Uyghur - (ئۇيغۇرچە)</option>
+              <option value="uz">Uzbek - (O'zbek)</option>
+              <option value="ve">Venda - (Tshivenḓa)</option>
+              <option value="vi">Vietnamese - (Tiếng Việt)</option>
+              <option value="wa">Walloon - (Walon)</option>
+              <option value="cy">Welsh - (Cymraeg)</option>
+              <option value="fy">Western Frisian - (Frysk)</option>
+              <option value="wo">Wolof - (Wollof)</option>
+              <option value="xh">Xhosa - (isiXhosa)</option>
+              <option value="yi">Yiddish - (ייִדיש)</option>
+              <option value="yo">Yoruba - (Èdè Yorùbá)</option>
+              <option value="za">Zhuang - (Saɯ cueŋƅ)</option>
+              <option value="zu">Zulu - (isiZulu)</option>
+            </select>
+            <button id="musicIdBtn" class="btn"><i class="fa-solid fa-music"></i> Identify Music</button>
+            <button id="analyzeCurrentTrackBtn" class="btn btn--primary"><i class="fa-solid fa-magnifying-glass-chart"></i> Analyze Current Track</button>
+            <button id="summarizeBtn" class="btn"><i class="fa-solid fa-align-left"></i> Summarise Stream</button>
+          </div>
+          <div id="sttOutput" class="ai-tuner__status" style="min-height:32px;white-space:pre-wrap"></div>
+          <div class="progress-bar" id="neuralProgress" hidden><div class="progress-fill" id="neuralProgressFill"></div></div>
+
+          <div class="ai-tuner__row" style="margin-top:10px">
+            <input id="nlQueryInput" class="ai-tuner__input" type="text" placeholder="Find me a Bengali news station…">
+            <button id="nlSearchBtn" class="btn btn--primary"><i class="fa-solid fa-wand-magic-sparkles"></i> Smart Search</button>
+          </div>
+          <div class="ai-tuner__quick" id="nlQuick">
+            <button class="chip" data-nl="Find me a Bengali news station">Bengali news</button>
+            <button class="chip" data-nl="Jazz radio from New York">NY jazz</button>
+            <button class="chip" data-nl="Lo-fi hip hop for studying">Lo-fi study</button>
+            <button class="chip" data-nl="Classical music from Germany">German classical</button>
+            <button class="chip" data-nl="Brazilian samba or bossa nova">Brazil samba</button>
+            <button class="chip" data-nl="Talk radio in Spanish from Spain">Spanish talk</button>
+          </div>
+          <div id="nlStatus" class="ai-tuner__status">Ready.</div>
         </div>
-        <div id="nlStatus" class="ai-tuner__status">Ready.</div>
+
+        <!-- TAB 2: LYRICS & AI TRANSLATE -->
+        <div id="tab-lyrics" hidden>
+          <div class="ai-tuner__row" style="margin-bottom:8px">
+            <input id="lyricsSearchInput" class="ai-tuner__input" type="text" placeholder="Song title & artist (or leave blank to detect from current track)…">
+            <button id="fetchLyricsBtn" class="btn btn--primary"><i class="fa-solid fa-magnifying-glass"></i> Fetch Lyrics</button>
+            <button id="analyzeLyricsBtn" class="btn"><i class="fa-solid fa-microscope"></i> Analyze Track &amp; Lyrics</button>
+          </div>
+          <div class="ai-tuner__row" style="margin-bottom:8px">
+            <select id="translateLangSelect" class="select" style="flex:1 1 180px" aria-label="Target translation language">
+              <option value="English">Translate to: English</option>
+              <option value="Bengali (বাংলা)">Translate to: Bengali (বাংলা)</option>
+              <option value="Hindi (हिन्दी)">Translate to: Hindi (हिन्दी)</option>
+              <option value="Spanish (Español)">Translate to: Spanish (Español)</option>
+              <option value="French (Français)">Translate to: French (Français)</option>
+              <option value="German (Deutsch)">Translate to: German (Deutsch)</option>
+              <option value="Japanese (日本語)">Translate to: Japanese (日本語)</option>
+              <option value="Korean (한국어)">Translate to: Korean (한국어)</option>
+              <option value="Arabic (العربية)">Translate to: Arabic (العربية)</option>
+              <option value="Portuguese (Português)">Translate to: Portuguese (Português)</option>
+              <option value="Italian (Italiano)">Translate to: Italian (Italiano)</option>
+              <option value="Russian (Русский)">Translate to: Russian (Русский)</option>
+              <option value="Chinese Simplified (简体中文)">Translate to: Chinese (简体中文)</option>
+              <option value="Turkish (Türkçe)">Translate to: Turkish (Türkçe)</option>
+              <option value="Tamil (தமிழ்)">Translate to: Tamil (தமிழ்)</option>
+              <option value="Telugu (తెలుగు)">Translate to: Telugu (తెలుగు)</option>
+              <option value="Urdu (اردو)">Translate to: Urdu (اردو)</option>
+            </select>
+            <button id="translateLyricsBtn" class="btn btn--primary"><i class="fa-solid fa-language"></i> Translate Lyrics via AI</button>
+            <button id="copyLyricsBtn" class="btn" title="Copy lyrics"><i class="fa-solid fa-copy"></i> Copy</button>
+          </div>
+          <div id="lyricsStatus" class="ai-tuner__status">Ready — search LRCLIB or analyze the current track.</div>
+          <div class="lyrics-split" id="lyricsSplit">
+            <div class="lyrics-pane" id="lyricsOriginalPane">
+              <div class="lyrics-pane__head"><span id="lyricsTrackTitle">Original / Synced Lyrics</span><span id="lyricsSyncBadge" class="badge badge--muted">Idle</span></div>
+              <div id="lyricsOriginalText" data-hexguard-allow>No lyrics loaded yet. Click "Fetch Lyrics" or "Analyze Track &amp; Lyrics".</div>
+            </div>
+            <div class="lyrics-pane" id="lyricsTranslatedPane" hidden>
+              <div class="lyrics-pane__head"><span id="lyricsTranslatedTitle">AI Translation</span><span class="badge badge--ok">AI Translated</span></div>
+              <div id="lyricsTranslatedText" data-hexguard-allow></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: AI-GENERATED LYRICS STUDIO -->
+        <div id="tab-ai-lyrics" hidden>
+          <div class="ai-tuner__row" style="margin-bottom:8px">
+            <input id="aiLyricsTopicInput" class="ai-tuner__input" type="text" placeholder="Theme, mood, or prompt (e.g., midnight neon drive in Tokyo)…">
+            <select id="aiLyricsGenreSelect" class="select" style="flex:0 0 auto">
+              <option value="Synthwave / Electronic">Synthwave</option>
+              <option value="Pop / Indie">Pop / Indie</option>
+              <option value="Hip-Hop / Rap">Hip-Hop / Rap</option>
+              <option value="Lo-Fi / Chill">Lo-Fi / Chill</option>
+              <option value="Rock / Alternative">Rock</option>
+              <option value="Jazz / Soul">Jazz / Soul</option>
+              <option value="R&B / Ballad">R&amp;B / Ballad</option>
+              <option value="Classical / Poetic">Poetic</option>
+            </select>
+            <select id="aiLyricsLangSelect" class="select" style="flex:0 0 auto">
+              <option value="English">English</option>
+              <option value="Bengali">Bengali</option>
+              <option value="Hindi">Hindi</option>
+              <option value="Spanish">Spanish</option>
+              <option value="French">French</option>
+              <option value="Japanese">Japanese</option>
+              <option value="Korean">Korean</option>
+              <option value="Arabic">Arabic</option>
+            </select>
+          </div>
+          <div class="ai-tuner__row" style="margin-bottom:8px">
+            <button id="generateAiLyricsBtn" class="btn btn--primary"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate AI Lyrics</button>
+            <button id="generateFromTrackBtn" class="btn"><i class="fa-solid fa-compact-disc"></i> Generate Inspired by Current Track</button>
+            <button id="sendAiLyricsToTranslateBtn" class="btn"><i class="fa-solid fa-language"></i> Translate These Lyrics</button>
+          </div>
+          <div id="aiLyricsStatus" class="ai-tuner__status">Generate original verse/chorus lyrics via Puter.js &amp; 5 keyless AI models.</div>
+          <div class="lyrics-box" id="aiLyricsOutput" data-hexguard-allow>Your AI-generated lyrics will appear here…</div>
+        </div>
+
+        <!-- TAB 4: DEDICATED SUMMARIZER TAB -->
+        <div id="tab-summarizer" hidden>
+          <div class="ai-tuner__row" style="margin-bottom:8px">
+            <button id="sumCurrentStationBtn" class="btn btn--primary"><i class="fa-solid fa-radio"></i> Summarize Current Station &amp; Track</button>
+            <button id="sumLiveCaptureBtn" class="btn"><i class="fa-solid fa-ear-listen"></i> Capture 10s &amp; Summarize Broadcast</button>
+            <button id="sumLyricsBtn" class="btn"><i class="fa-solid fa-book-open"></i> Summarize Loaded Lyrics</button>
+          </div>
+          <div class="ai-tuner__row" style="margin-bottom:8px">
+            <input id="sumCustomUrlOrText" class="ai-tuner__input" type="text" placeholder="Optional: paste a station homepage URL, article URL, or text to summarize…">
+            <button id="sumCustomBtn" class="btn"><i class="fa-solid fa-bolt"></i> Summarize Input</button>
+          </div>
+          <div id="summarizerStatus" class="ai-tuner__status">Dedicated AI Summarizer — analyzes live streams, station metadata, lyrics &amp; web pages.</div>
+          <div class="lyrics-box" id="summarizerOutput" data-hexguard-allow>Select any summarize action above to generate a structured AI brief.</div>
+        </div>
       </div>
     </section>
   </main>
@@ -1322,7 +1439,6 @@ function createEnhanceGraph(ctx, settings){
   n.treble.type = 'highshelf';
   n.treble.frequency.value = 4000;
 
-  // Automated voice clarity branch (low-CPU biquad + dynamics compressor)
   n.voiceHpf = ctx.createBiquadFilter();
   n.voiceHpf.type = 'highpass';
   n.voiceHpf.frequency.value = 100;
@@ -1348,7 +1464,6 @@ function createEnhanceGraph(ctx, settings){
   n.voiceBus = ctx.createGain();
   n.voiceBus.gain.value = 1.0;
 
-  // Transparent stereo / Haas spatial stage
   n.spatialDry = ctx.createGain();
   n.spatialDry.gain.value = 1.0;
   n.spatialWet = ctx.createGain();
@@ -1362,7 +1477,6 @@ function createEnhanceGraph(ctx, settings){
   n.spatialWidthBus = ctx.createGain();
   n.spatialWidthBus.gain.value = 1.0;
 
-  // Transparent HD bus compressor + ceiling limiter + make-up gain
   n.comp = ctx.createDynamicsCompressor();
   n.comp.knee.value = 24;
   n.comp.attack.value = 0.004;
@@ -2947,12 +3061,26 @@ async function jinaRead(url){
 }
 
 /* =====================================================================
-   REALTIME LRCLIB LYRICS & METADATA LOOKUP
+   REALTIME LRCLIB LYRICS & METADATA LOOKUP (FULL + SNIPPET + SYNCED)
    ===================================================================== */
+function parseSyncedLrc(synced){
+  if(!synced) return [];
+  const out = [];
+  const lines = String(synced).split(/\r?\n/);
+  for(const ln of lines){
+    const m = ln.match(/^\[(\d{2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)$/);
+    if(m){
+      const sec = parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + (m[3] ? parseInt(m[3].padEnd(3, '0'), 10) / 1000 : 0);
+      out.push({ time: sec, text: (m[4] || '').trim() });
+    }
+  }
+  return out;
+}
+
 async function fetchLrclibLyrics(station, extraQuery){
   const qParts = [];
   if(extraQuery && extraQuery.trim()) qParts.push(extraQuery.trim());
-  if(station && station.name) qParts.push(station.name.trim());
+  if(station && station.name && !qParts.length) qParts.push(station.name.trim());
   const q = qParts.join(' ').trim();
   if(!q) return null;
 
@@ -2979,6 +3107,8 @@ async function fetchLrclibLyrics(station, extraQuery){
             artistName: hit.artistName || '',
             albumName: hit.albumName || '',
             duration: hit.duration || 0,
+            fullLyrics: rawLyrics ? rawLyrics.trim() : '',
+            syncedLines: parseSyncedLrc(hit.syncedLyrics),
             snippet
           };
         }
@@ -3360,7 +3490,11 @@ state = {
   fileName: '',
   vizExportRec: null,
   lastNotifiedId: null,
-  playing: false
+  playing: false,
+  currentLyrics: '',
+  currentLyricsMeta: null,
+  currentSyncedLines: [],
+  generatedAiLyrics: ''
 };
 
 /* =====================================================================
@@ -4118,10 +4252,423 @@ async function convertLocalFile(){
 }
 
 /* =====================================================================
-   NEURAL AUDIO LAB (WHISPER · MUSIC ID · REALTIME LRCLIB SUMMARISE · NL SEARCH)
+   NEURAL AUDIO LAB & LYRICS / TRANSLATE / AI LYRICS / SUMMARIZER STUDIO
    ===================================================================== */
 let _sttPipeline = null;
 let _sttModelName = '';
+
+function switchStudioTab(tabName){
+  document.querySelectorAll('#studioTabs .studio-tab').forEach(btn => {
+    btn.classList.toggle('is-active', btn.dataset.studioTab === tabName);
+  });
+  ['lab', 'lyrics', 'ai-lyrics', 'summarizer'].forEach(id => {
+    const pane = document.getElementById('tab-' + id);
+    if(pane) pane.hidden = (id !== tabName);
+  });
+}
+
+function getCurrentTrackContext(){
+  const st = state.currentStation;
+  const npName = (document.getElementById('npName') && document.getElementById('npName').textContent) || '';
+  const npSub = (document.getElementById('npSub') && document.getElementById('npSub').textContent) || '';
+  const title = (st && st.name) || (npName !== 'Nothing playing' ? npName : '') || state.fileName || '';
+  return {
+    station: st,
+    title,
+    subtitle: npSub,
+    tags: (st && st.tags) ? st.tags : [],
+    country: (st && st.country) || '',
+    language: (st && st.language) ? st.language : [],
+    codec: (st && st.codec) || '',
+    bitrate: (st && st.bitrate) || 0,
+    homepage: (st && st.homepage) || ''
+  };
+}
+
+function renderLyricsLines(container, text, syncedLines){
+  if(!container) return;
+  container.innerHTML = '';
+  if(Array.isArray(syncedLines) && syncedLines.length){
+    syncedLines.forEach((line, idx) => {
+      const div = document.createElement('div');
+      div.className = 'lyrics-line';
+      div.dataset.idx = String(idx);
+      const mins = Math.floor(line.time / 60);
+      const secs = Math.floor(line.time % 60).toString().padStart(2, '0');
+      div.textContent = `[${mins}:${secs}] ${line.text || '♪'}`;
+      container.appendChild(div);
+    });
+  } else {
+    container.textContent = text || 'No lyrics text available.';
+  }
+}
+
+async function runFetchLyrics(customQuery){
+  const input = document.getElementById('lyricsSearchInput');
+  const status = document.getElementById('lyricsStatus');
+  const titleEl = document.getElementById('lyricsTrackTitle');
+  const badgeEl = document.getElementById('lyricsSyncBadge');
+  const origEl = document.getElementById('lyricsOriginalText');
+  const transPane = document.getElementById('lyricsTranslatedPane');
+  const splitEl = document.getElementById('lyricsSplit');
+
+  const ctx = getCurrentTrackContext();
+  const q = (customQuery !== undefined ? customQuery : input.value).trim() || ctx.title;
+  if(!q){
+    toast('Enter a song title or play a station/track first.', 'warn');
+    return null;
+  }
+  if(!input.value.trim()) input.value = q;
+
+  status.textContent = 'Searching LRCLIB & AI lyric index for "' + q + '"…';
+  badgeEl.className = 'badge badge--warn';
+  badgeEl.textContent = 'Fetching…';
+
+  let lrc = null;
+  try{
+    lrc = await fetchLrclibLyrics(ctx.station, q);
+  }catch(_){}
+
+  if(lrc && (lrc.fullLyrics || lrc.snippet)){
+    const full = lrc.fullLyrics || lrc.snippet;
+    state.currentLyrics = full;
+    state.currentLyricsMeta = lrc;
+    state.currentSyncedLines = lrc.syncedLines || [];
+    titleEl.textContent = [lrc.artistName, lrc.trackName].filter(Boolean).join(' — ') || q;
+    badgeEl.className = 'badge badge--ok';
+    badgeEl.textContent = (lrc.syncedLines && lrc.syncedLines.length) ? 'Synced LRC' : 'LRCLIB Match';
+    renderLyricsLines(origEl, full, lrc.syncedLines);
+    if(transPane) transPane.hidden = true;
+    if(splitEl) splitEl.classList.remove('has-trans');
+    status.textContent = '✓ Loaded lyrics' + (lrc.albumName ? ' • Album: ' + lrc.albumName : '');
+    toast('Lyrics loaded!', 'ok');
+    return full;
+  }
+
+  status.textContent = 'Not in LRCLIB — reconstructing / generating lyrics via AI for "' + q + '"…';
+  try{
+    const aiRes = await aiChat([
+      { role: 'system', content: 'You are a music lyricist and archivist. If the user asks for a known song, provide its accurate lyrics; if it is a radio station or theme, write authentic song lyrics matching the title/artist/vibe. Output clean lyrics with section headers like [Verse 1], [Chorus]. No commentary.' },
+      { role: 'user', content: 'Song / Track query: ' + q + (ctx.tags.length ? ' | Genre tags: ' + ctx.tags.join(', ') : '') }
+    ], { timeout: 22000, returnMeta: true, onProgress: m => { status.textContent = m; } });
+
+    const text = (aiRes && aiRes.text) ? aiRes.text.trim() : '';
+    if(!text) throw new Error('Empty AI lyrics response');
+    state.currentLyrics = text;
+    state.currentLyricsMeta = { trackName: q, artistName: 'AI Lyricist' };
+    state.currentSyncedLines = [];
+    titleEl.textContent = q;
+    badgeEl.className = 'badge badge--ok';
+    badgeEl.textContent = (aiRes.model ? aiRes.model.label : 'AI Lyrics');
+    renderLyricsLines(origEl, text, []);
+    if(transPane) transPane.hidden = true;
+    if(splitEl) splitEl.classList.remove('has-trans');
+    status.textContent = '✓ Lyrics ready via ' + (aiRes.model ? aiRes.model.label : 'AI') + '.';
+    toast('Lyrics ready!', 'ok');
+    return text;
+  }catch(e){
+    badgeEl.className = 'badge badge--err';
+    badgeEl.textContent = 'Unavailable';
+    status.textContent = '⚠ Could not fetch lyrics: ' + e.message;
+    toast('Lyrics lookup failed: ' + e.message, 'err');
+    return null;
+  }
+}
+
+async function runTranslateLyrics(){
+  const status = document.getElementById('lyricsStatus');
+  const lang = document.getElementById('translateLangSelect').value || 'English';
+  const transPane = document.getElementById('lyricsTranslatedPane');
+  const transTitle = document.getElementById('lyricsTranslatedTitle');
+  const transText = document.getElementById('lyricsTranslatedText');
+  const splitEl = document.getElementById('lyricsSplit');
+  const btn = document.getElementById('translateLyricsBtn');
+
+  let sourceLyrics = (state.currentLyrics || '').trim();
+  if(!sourceLyrics){
+    sourceLyrics = await runFetchLyrics();
+    if(!sourceLyrics) return;
+  }
+
+  btn.disabled = true;
+  status.textContent = 'Translating lyrics into ' + lang + ' via AI…';
+  transPane.hidden = false;
+  splitEl.classList.add('has-trans');
+  transTitle.textContent = 'AI Translation → ' + lang;
+  transText.textContent = 'Translating line-by-line…';
+
+  try{
+    const res = await aiChat([
+      {
+        role: 'system',
+        content: 'You are an expert poetic music translator. Translate the provided song lyrics line-by-line into ' + lang + '. Preserve line breaks, stanza structure, emotional nuance, and any [Verse]/[Chorus] tags. Output ONLY the translated lyrics without commentary.'
+      },
+      { role: 'user', content: sourceLyrics.slice(0, 6000) }
+    ], {
+      timeout: 26000,
+      returnMeta: true,
+      onProgress: msg => { status.textContent = msg; }
+    });
+
+    const translated = (res && res.text) ? res.text.trim() : '';
+    if(!translated) throw new Error('Empty translation returned');
+    transText.textContent = translated;
+    status.textContent = '✓ Translated into ' + lang + ' via ' + (res.model ? res.model.label : 'AI') + '.';
+    toast('Lyrics translated to ' + lang + '.', 'ok');
+  }catch(e){
+    transText.textContent = '⚠ Translation failed: ' + e.message;
+    status.textContent = '⚠ Translation failed: ' + e.message;
+    toast('Translation failed: ' + e.message, 'err');
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+async function runAnalyzeCurrentTrack(targetTab){
+  const ctx = getCurrentTrackContext();
+  const useLyricsTab = targetTab === 'lyrics';
+  const out = document.getElementById(useLyricsTab ? 'lyricsStatus' : 'sttOutput');
+  const btn = document.getElementById(useLyricsTab ? 'analyzeLyricsBtn' : 'analyzeCurrentTrackBtn');
+  if(btn) btn.disabled = true;
+
+  if(out) out.textContent = 'Analyzing current track (audio spectrum, metadata & lyrics)…';
+  if(!useLyricsTab) setProgress('neuralProgress', 'neuralProgressFill', 12);
+
+  let spectral = null;
+  const media = state.mediaEl;
+  if(state.fileBuffer){
+    spectral = analyzeAudioBuffer(state.fileBuffer);
+  } else if(media && !media.paused && (media.currentSrc || media.src)){
+    try{
+      if(out) out.textContent = 'Sampling 6s live audio for BPM, key mood & spectral balance…';
+      const capBuf = await captureEnhancedAudioBuffer(6);
+      spectral = analyzeAudioBuffer(capBuf);
+    }catch(_){
+      spectral = null;
+    }
+  }
+  if(!useLyricsTab) setProgress('neuralProgress', 'neuralProgressFill', 48);
+
+  let lrc = null;
+  const query = (document.getElementById('lyricsSearchInput') && document.getElementById('lyricsSearchInput').value.trim()) || ctx.title;
+  if(query){
+    if(out) out.textContent = 'Matching track & lyrics on LRCLIB…';
+    try{ lrc = await fetchLrclibLyrics(ctx.station, query); }catch(_){}
+  }
+  if(lrc && (lrc.fullLyrics || lrc.snippet)){
+    state.currentLyrics = lrc.fullLyrics || lrc.snippet;
+    state.currentLyricsMeta = lrc;
+    state.currentSyncedLines = lrc.syncedLines || [];
+    const origEl = document.getElementById('lyricsOriginalText');
+    const titleEl = document.getElementById('lyricsTrackTitle');
+    const badgeEl = document.getElementById('lyricsSyncBadge');
+    if(origEl) renderLyricsLines(origEl, state.currentLyrics, state.currentSyncedLines);
+    if(titleEl) titleEl.textContent = [lrc.artistName, lrc.trackName].filter(Boolean).join(' — ') || query;
+    if(badgeEl){ badgeEl.className = 'badge badge--ok'; badgeEl.textContent = 'Analyzed'; }
+  }
+  if(!useLyricsTab) setProgress('neuralProgress', 'neuralProgressFill', 74);
+
+  const infoBundle = {
+    trackOrStation: ctx.title || 'Unknown stream',
+    subtitle: ctx.subtitle,
+    country: ctx.country,
+    tags: ctx.tags,
+    codec: ctx.codec,
+    bitrate: ctx.bitrate,
+    spectralAnalysis: spectral || 'Live audio buffer unavailable (stream paused or CORS restricted)',
+    lyricsExcerpt: (state.currentLyrics || '').slice(0, 1200) || 'No lyrics text matched yet'
+  };
+
+  let aiAnalysis = '';
+  try{
+    if(out) out.textContent = 'Generating AI musical & lyrical analysis…';
+    const res = await aiChat([
+      {
+        role: 'system',
+        content: 'You are a music producer & lyric analyst. Analyze the current track/stream using the provided spectral data, metadata, and lyrics. Provide 4 concise insights: (1) Sonic & Tempo Profile, (2) Genre & Mood, (3) Lyrical Theme / Broadcast Vibe, and (4) Recommended EQ/Enhancer Setting. Keep it crisp and practical.'
+      },
+      { role: 'user', content: JSON.stringify(infoBundle) }
+    ], { timeout: 22000, returnMeta: true });
+    aiAnalysis = (res && res.text) ? res.text.trim() : '';
+  }catch(_){
+    aiAnalysis = spectral
+      ? `• Tempo & Energy: ~${spectral.bpm} BPM (${spectral.mood}), Brightness ${spectral.brightness}/100.\n• Spectral Balance: Bass ${spectral.bassRatio}% · Mid ${spectral.midRatio}% · Treble ${spectral.trebleRatio}%.\n• Genre Profile: ${spectral.genre} (${ctx.title || 'Live Stream'}).\n• Tip: Try the "${spectral.bassRatio > 48 ? 'Bass' : 'Music'}" enhancer preset.`
+      : `• Track / Station: ${ctx.title || 'Live Stream'} (${ctx.tags.join(', ') || 'General'}).\n• Stream: ${ctx.codec || 'Audio'} ${ctx.bitrate ? ctx.bitrate + ' kbps' : ''}.\n• Tip: Press Play to enable live spectral BPM & frequency analysis.`;
+  }
+
+  const report =
+    '📊 TRACK ANALYSIS — ' + (ctx.title || 'Current Track') + '\n' +
+    (spectral ? `🥁 ${spectral.bpm} BPM · ${spectral.genre} · ${spectral.mood} · Dynamic Range ${spectral.dynamicRange}/100\n` : '') +
+    (lrc && lrc.trackName ? `🎶 LRCLIB Match: ${[lrc.artistName, lrc.trackName].filter(Boolean).join(' — ')}\n` : '') +
+    '\n' + aiAnalysis;
+
+  if(useLyricsTab){
+    const origEl = document.getElementById('lyricsOriginalText');
+    if(origEl){
+      origEl.textContent = report + (state.currentLyrics ? '\n\n─── Lyrics ───\n' + state.currentLyrics : '');
+    }
+    if(out) out.textContent = '✓ Track & lyrics analysis complete.';
+  } else {
+    if(out) out.textContent = report;
+    setProgress('neuralProgress', 'neuralProgressFill', 100);
+    setTimeout(()=>setProgress('neuralProgress', 'neuralProgressFill', null), 1400);
+  }
+
+  if(btn) btn.disabled = false;
+  toast('Track analysis complete.', 'ok');
+}
+
+async function runGenerateAiLyrics(useCurrentTrack){
+  const topicInput = document.getElementById('aiLyricsTopicInput');
+  const genre = document.getElementById('aiLyricsGenreSelect').value;
+  const lang = document.getElementById('aiLyricsLangSelect').value;
+  const status = document.getElementById('aiLyricsStatus');
+  const output = document.getElementById('aiLyricsOutput');
+  const btn = document.getElementById('generateAiLyricsBtn');
+  const trackBtn = document.getElementById('generateFromTrackBtn');
+
+  const ctx = getCurrentTrackContext();
+  let topic = (topicInput.value || '').trim();
+  if(useCurrentTrack || !topic){
+    if(ctx.title){
+      topic = `Inspired by "${ctx.title}" (${ctx.tags.slice(0, 3).join(', ') || genre})` + (topic ? ` — ${topic}` : '');
+      if(!topicInput.value.trim()) topicInput.value = topic;
+    } else if(!topic){
+      topic = 'Midnight radio waves over a neon city';
+      topicInput.value = topic;
+    }
+  }
+
+  btn.disabled = true;
+  trackBtn.disabled = true;
+  status.textContent = 'Generating original ' + lang + ' lyrics in ' + genre + ' style…';
+  output.textContent = 'Composing verses, pre-chorus, chorus & bridge…';
+
+  try{
+    const res = await aiChat([
+      {
+        role: 'system',
+        content: `You are an award-winning songwriter. Write original, vivid, rhythmic song lyrics in ${lang} in the style of ${genre}. Include a song title at the top, followed by [Verse 1], [Pre-Chorus], [Chorus], [Verse 2], [Chorus], [Bridge], and [Outro]. Output ONLY the title and lyrics.`
+      },
+      { role: 'user', content: 'Theme / Prompt: ' + topic }
+    ], {
+      timeout: 26000,
+      returnMeta: true,
+      onProgress: msg => { status.textContent = msg; }
+    });
+
+    const lyrics = (res && res.text) ? res.text.trim() : '';
+    if(!lyrics) throw new Error('No lyrics generated');
+    state.generatedAiLyrics = lyrics;
+    output.textContent = lyrics;
+    status.textContent = '✓ AI lyrics generated via ' + (res.model ? res.model.label : 'AI') + '.';
+    toast('AI lyrics generated!', 'ok');
+  }catch(e){
+    output.textContent = '⚠ Generation failed: ' + e.message;
+    status.textContent = '⚠ ' + e.message;
+    toast('AI lyrics generation failed: ' + e.message, 'err');
+  }finally{
+    btn.disabled = false;
+    trackBtn.disabled = false;
+  }
+}
+
+async function runDedicatedSummarizer(mode){
+  const status = document.getElementById('summarizerStatus');
+  const output = document.getElementById('summarizerOutput');
+  const customInput = document.getElementById('sumCustomUrlOrText');
+  const ctx = getCurrentTrackContext();
+
+  status.textContent = 'Preparing summarizer context…';
+  output.textContent = 'Analyzing & summarizing…';
+
+  try{
+    let sourceLabel = '';
+    let contentToSummarize = '';
+
+    if(mode === 'station'){
+      if(!ctx.station && !ctx.title) throw new Error('Play or select a station/track first.');
+      sourceLabel = ctx.title || 'Current Station';
+      let page = '';
+      if(ctx.homepage){
+        status.textContent = 'Reading station homepage…';
+        try{ page = await jinaRead(ctx.homepage); }catch(_){}
+      }
+      let lrc = null;
+      try{ lrc = await fetchLrclibLyrics(ctx.station, ctx.title); }catch(_){}
+      contentToSummarize = [
+        'Station / Track: ' + (ctx.title || 'Unknown'),
+        'Country: ' + (ctx.country || 'Unknown'),
+        'Language: ' + (ctx.language.join(', ') || 'Unknown'),
+        'Tags: ' + (ctx.tags.join(', ') || 'None'),
+        'Stream: ' + (ctx.codec || 'audio') + (ctx.bitrate ? ' @ ' + ctx.bitrate + ' kbps' : ''),
+        lrc && lrc.trackName ? ('LRCLIB Track: ' + lrc.artistName + ' - ' + lrc.trackName) : '',
+        lrc && lrc.snippet ? ('Lyrics Excerpt:\n' + lrc.snippet) : '',
+        page ? ('Website Content:\n' + page.slice(0, 3500)) : ''
+      ].filter(Boolean).join('\n');
+    } else if(mode === 'capture'){
+      sourceLabel = 'Live Broadcast Audio (10s)';
+      status.textContent = 'Capturing 10s of live audio & transcribing…';
+      const buf = await captureEnhancedAudioBuffer(10);
+      const spec = analyzeAudioBuffer(buf);
+      let transcript = '';
+      try{
+        const tf = await loadTransformers();
+        if(!_sttPipeline){
+          _sttPipeline = await tf.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', { quantized: true });
+          _sttModelName = 'Xenova/whisper-tiny.en';
+        }
+        const pcm = await toMono16k(buf);
+        const r = await _sttPipeline(pcm, { chunk_length_s: 30, stride_length_s: 5 });
+        transcript = (r && r.text) ? r.text.trim() : '';
+      }catch(_){}
+      contentToSummarize = [
+        'Station: ' + (ctx.title || 'Live Radio'),
+        'Audio Fingerprint: ' + JSON.stringify(spec),
+        'Captured Speech Transcript: ' + (transcript || '(Music / instrumental segment — no spoken dialogue)')
+      ].join('\n');
+    } else if(mode === 'lyrics'){
+      const lyr = (state.currentLyrics || state.generatedAiLyrics || '').trim();
+      if(!lyr) throw new Error('No lyrics loaded or generated yet. Fetch or generate lyrics first.');
+      sourceLabel = (state.currentLyricsMeta && state.currentLyricsMeta.trackName) || ctx.title || 'Song Lyrics';
+      contentToSummarize = 'Lyrics:\n' + lyr.slice(0, 5000);
+    } else {
+      const raw = (customInput.value || '').trim();
+      if(!raw) throw new Error('Paste a URL or text into the input box first.');
+      if(/^https?:\/\//i.test(raw)){
+        sourceLabel = raw;
+        status.textContent = 'Fetching webpage via Jina Reader…';
+        contentToSummarize = await jinaRead(raw);
+      } else {
+        sourceLabel = 'Custom Text';
+        contentToSummarize = raw.slice(0, 8000);
+      }
+    }
+
+    status.textContent = 'Summarizing with Puter.js & 5 free AI models…';
+    const res = await aiChat([
+      {
+        role: 'system',
+        content: 'You are a concise executive summarizer for an audio studio. Produce a clear, structured summary with: (1) TL;DR One-Liner, (2) Key Highlights (3-4 bullet points), and (3) Mood / Audience Takeaway. No filler.'
+      },
+      { role: 'user', content: 'Source: ' + sourceLabel + '\n\n' + contentToSummarize }
+    ], {
+      timeout: 25000,
+      returnMeta: true,
+      onProgress: msg => { status.textContent = msg; }
+    });
+
+    const summary = (res && res.text) ? res.text.trim() : '';
+    if(!summary) throw new Error('Empty summary response');
+    output.textContent = '📌 SUMMARY — ' + sourceLabel + '\n\n' + summary;
+    status.textContent = '✓ Summarized via ' + (res.model ? res.model.label : 'AI') + '.';
+    toast('Summary ready!', 'ok');
+  }catch(e){
+    output.textContent = '⚠ ' + e.message;
+    status.textContent = '⚠ ' + e.message;
+    toast('Summarizer: ' + e.message, 'warn');
+  }
+}
 
 async function captureEnhancedAudioBuffer(seconds){
   const media = state.mediaEl;
@@ -4251,6 +4798,8 @@ async function runTranscription(){
       try{
         const lrc = await fetchLrclibLyrics(state.currentStation, cleaned.slice(0, 60));
         if(lrc && (lrc.trackName || lrc.snippet)){
+          state.currentLyrics = lrc.fullLyrics || lrc.snippet;
+          state.currentLyricsMeta = lrc;
           lrcNote = '\n🎶 LRCLIB: ' + [lrc.artistName, lrc.trackName].filter(Boolean).join(' — ') +
             (lrc.snippet ? '\n📜 Lyrics:\n' + lrc.snippet : '');
         }
@@ -4961,8 +5510,16 @@ function wireControls(){
     });
   });
 
+  /* Studio Tabs: Audio Lab | Lyrics & Translate | AI Lyrics | Summarizer */
+  document.querySelectorAll('#studioTabs .studio-tab').forEach(tabBtn => {
+    tabBtn.addEventListener('click', () => {
+      switchStudioTab(tabBtn.dataset.studioTab);
+    });
+  });
+
   document.getElementById('sttBtn').addEventListener('click', runTranscription);
   document.getElementById('musicIdBtn').addEventListener('click', runMusicId);
+  document.getElementById('analyzeCurrentTrackBtn').addEventListener('click', () => runAnalyzeCurrentTrack('lab'));
   document.getElementById('summarizeBtn').addEventListener('click', runSummarize);
   document.getElementById('nlSearchBtn').addEventListener('click', runNlSearch);
   document.getElementById('nlQueryInput').addEventListener('keydown', e=>{
@@ -4973,6 +5530,56 @@ function wireControls(){
       document.getElementById('nlQueryInput').value = c.dataset.nl;
       runNlSearch();
     });
+  });
+
+  /* Lyrics & AI Translation wiring */
+  document.getElementById('fetchLyricsBtn').addEventListener('click', () => runFetchLyrics());
+  document.getElementById('lyricsSearchInput').addEventListener('keydown', e => {
+    if(e.key === 'Enter') runFetchLyrics();
+  });
+  document.getElementById('analyzeLyricsBtn').addEventListener('click', () => runAnalyzeCurrentTrack('lyrics'));
+  document.getElementById('translateLyricsBtn').addEventListener('click', runTranslateLyrics);
+  document.getElementById('copyLyricsBtn').addEventListener('click', async () => {
+    const orig = (document.getElementById('lyricsOriginalText') && document.getElementById('lyricsOriginalText').textContent) || '';
+    const trans = (!document.getElementById('lyricsTranslatedPane').hidden && document.getElementById('lyricsTranslatedText').textContent) || '';
+    const combined = trans ? (orig + '\n\n─── Translation ───\n' + trans) : orig;
+    try{
+      await navigator.clipboard.writeText(combined);
+      toast('Lyrics copied to clipboard.', 'ok');
+    }catch(_){
+      toast('Select and copy lyrics from the box.', 'warn');
+    }
+  });
+
+  /* AI-Generated Lyrics Studio wiring */
+  document.getElementById('generateAiLyricsBtn').addEventListener('click', () => runGenerateAiLyrics(false));
+  document.getElementById('aiLyricsTopicInput').addEventListener('keydown', e => {
+    if(e.key === 'Enter') runGenerateAiLyrics(false);
+  });
+  document.getElementById('generateFromTrackBtn').addEventListener('click', () => runGenerateAiLyrics(true));
+  document.getElementById('sendAiLyricsToTranslateBtn').addEventListener('click', () => {
+    const gen = (state.generatedAiLyrics || document.getElementById('aiLyricsOutput').textContent || '').trim();
+    if(!gen || gen.startsWith('Your AI-generated')){
+      toast('Generate AI lyrics first.', 'warn');
+      return;
+    }
+    state.currentLyrics = gen;
+    state.currentSyncedLines = [];
+    document.getElementById('lyricsTrackTitle').textContent = 'AI-Generated Lyrics';
+    document.getElementById('lyricsSyncBadge').className = 'badge badge--ok';
+    document.getElementById('lyricsSyncBadge').textContent = 'AI Original';
+    renderLyricsLines(document.getElementById('lyricsOriginalText'), gen, []);
+    switchStudioTab('lyrics');
+    runTranslateLyrics();
+  });
+
+  /* Dedicated Summarizer Tab wiring */
+  document.getElementById('sumCurrentStationBtn').addEventListener('click', () => runDedicatedSummarizer('station'));
+  document.getElementById('sumLiveCaptureBtn').addEventListener('click', () => runDedicatedSummarizer('capture'));
+  document.getElementById('sumLyricsBtn').addEventListener('click', () => runDedicatedSummarizer('lyrics'));
+  document.getElementById('sumCustomBtn').addEventListener('click', () => runDedicatedSummarizer('custom'));
+  document.getElementById('sumCustomUrlOrText').addEventListener('keydown', e => {
+    if(e.key === 'Enter') runDedicatedSummarizer('custom');
   });
 
   state.viz.onFps = (fps)=>{
