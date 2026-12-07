@@ -220,7 +220,7 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
 @keyframes slideIn{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
 @media(max-width:640px){.app{padding:10px 10px max(18px,env(safe-area-inset-bottom,18px))}.topbar{padding:10px 12px;gap:8px;margin-bottom:12px}.panel{padding:12px}.enhancer,.converter,.ai-tuner,.stream-engine,.recorder,.viz-controls{padding:12px}.nowplaying{padding:10px;gap:10px}.np__art{width:44px;height:44px;flex-basis:44px}}
 
-/* === Dedicated Lyrics, AI Lyrics, Summarizer & RSS Studio Tabs === */
+/* === Dedicated Lyrics, AI Lyrics & Summarizer Studio Tabs === */
 .studio-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--tw-border)}
 .studio-tab{min-height:34px;padding:6px 12px;border-radius:8px;border:1px solid var(--tw-border);background:var(--b2);color:var(--tw-muted);font-size:.76rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
 .studio-tab:hover{background:var(--tw-hover);color:var(--bc)}
@@ -232,12 +232,6 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
 .lyrics-pane__head{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--p);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .lyrics-line{padding:2px 4px;border-radius:5px;transition:background .15s}
 .lyrics-line.is-now{background:color-mix(in srgb,var(--p) 22%,transparent);font-weight:700;color:var(--p)}
-.rss-feed-list{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:360px;overflow-y:auto}
-.rss-item{background:var(--b2);border:1px solid var(--tw-border);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
-.rss-item__title{font-weight:700;font-size:.84rem;color:var(--bc);text-decoration:none}
-.rss-item__title:hover{color:var(--p);text-decoration:underline}
-.rss-item__meta{font-size:.7rem;color:var(--tw-muted);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.rss-item__desc{font-size:.78rem;color:var(--tw-muted);line-height:1.45;white-space:normal}
 </style>
 </head>
 <body>
@@ -760,17 +754,16 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
         <div class="ai-tuner__status" id="aiTunerStatus">Online · Ready for real-time fetching &amp; loading.</div>
       </div>
 
-      <!-- ================= NEURAL AUDIO LAB & LYRICS / SUMMARIZER / RSS STUDIO ================= -->
+      <!-- ================= NEURAL AUDIO LAB & LYRICS / SUMMARIZER STUDIO ================= -->
       <div class="ai-tuner" id="neuralLab">
-        <div class="ai-tuner__head"><h3><i class="fa-solid fa-microchip"></i> Neural Audio Lab</h3><span class="hint">Whisper · Spectral ID · Lyrics · AI Translate · Summarizer · RSS</span></div>
-        <p class="ai-tuner__desc">Speech-to-text, music identification, realtime LRCLIB lyrics, AI lyrics generation, AI translation, track analysis, dedicated Summarizer tab &amp; RSS Feeds via rss2json.</p>
+        <div class="ai-tuner__head"><h3><i class="fa-solid fa-microchip"></i> Neural Audio Lab</h3><span class="hint">Whisper · Spectral ID · Lyrics · AI Translate · Summarizer</span></div>
+        <p class="ai-tuner__desc">Speech-to-text, music identification, realtime LRCLIB lyrics, AI lyrics generation, AI translation, track analysis &amp; dedicated Summarizer tab.</p>
 
         <div class="studio-tabs" id="studioTabs">
           <button class="studio-tab is-active" data-studio-tab="lab"><i class="fa-solid fa-waveform"></i> Audio Lab &amp; Analyze</button>
           <button class="studio-tab" data-studio-tab="lyrics"><i class="fa-solid fa-music"></i> Lyrics &amp; AI Translate</button>
           <button class="studio-tab" data-studio-tab="ai-lyrics"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Lyrics Studio</button>
           <button class="studio-tab" data-studio-tab="summarizer"><i class="fa-solid fa-align-left"></i> Summarizer</button>
-          <button class="studio-tab" data-studio-tab="rss"><i class="fa-solid fa-rss"></i> RSS Feeds</button>
         </div>
 
         <!-- TAB 1: AUDIO LAB & ANALYZE CURRENT TRACK -->
@@ -1060,33 +1053,6 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
           </div>
           <div id="summarizerStatus" class="ai-tuner__status">Dedicated AI Summarizer — analyzes live streams, station metadata, lyrics &amp; web pages.</div>
           <div class="lyrics-box" id="summarizerOutput" data-hexguard-allow>Select any summarize action above to generate a structured AI brief.</div>
-        </div>
-
-        <!-- TAB 5: RSS FEEDS VIA API.RSS2JSON.COM -->
-        <div id="tab-rss" hidden>
-          <div class="ai-tuner__row" style="margin-bottom:8px">
-            <select id="rssSourceSelect" class="select" style="flex:1 1 260px" aria-label="RSS Feed Source">
-              <option value="https://news.google.com/home">Google News Home (https://news.google.com/home)</option>
-              <option value="https://news.google.com/home/sections/">Google News Sections (https://news.google.com/home/sections/)</option>
-              <option value="https://rss.feedspot.com/rss_directory/?_src=menu">Feedspot RSS Directory (https://rss.feedspot.com/rss_directory/?_src=menu)</option>
-              <option value="https://music.einnews.com/all_rss">EIN Music RSS (https://music.einnews.com/all_rss)</option>
-              <option value="https://rss.feedspot.com/indian_music_rss_feeds/">Feedspot Indian Music RSS (https://rss.feedspot.com/indian_music_rss_feeds/)</option>
-            </select>
-            <button id="fetchRssBtn" class="btn btn--primary"><i class="fa-solid fa-rss"></i> Fetch &amp; Load RSS</button>
-          </div>
-          <div class="ai-tuner__row" style="margin-bottom:8px">
-            <input id="rssCustomUrlInput" class="ai-tuner__input" type="text" placeholder="Or enter any custom RSS / feed URL to load via api.rss2json.com…">
-            <button id="loadCustomRssBtn" class="btn"><i class="fa-solid fa-bolt"></i> Load URL</button>
-          </div>
-          <div class="ai-tuner__quick" id="rssQuickSources">
-            <button class="chip" data-rss="https://news.google.com/home">Google News Home</button>
-            <button class="chip" data-rss="https://news.google.com/home/sections/">Google News Sections</button>
-            <button class="chip" data-rss="https://rss.feedspot.com/rss_directory/?_src=menu">Feedspot RSS Directory</button>
-            <button class="chip" data-rss="https://music.einnews.com/all_rss">EIN Music RSS</button>
-            <button class="chip" data-rss="https://rss.feedspot.com/indian_music_rss_feeds/">Indian Music RSS</button>
-          </div>
-          <div id="rssStatus" class="ai-tuner__status">Ready — fetches &amp; loads RSS feeds via https://api.rss2json.com/v1/api.json</div>
-          <div id="rssFeedList" class="rss-feed-list" data-hexguard-allow></div>
         </div>
       </div>
     </section>
@@ -3101,135 +3067,6 @@ async function jinaRead(url){
 }
 
 /* =====================================================================
-   RSS FEEDS FETCHER & LOADER VIA https://api.rss2json.com/v1/api.json
-   ===================================================================== */
-function stripHtmlToText(html){
-  if(!html) return '';
-  const d = document.createElement('div');
-  d.innerHTML = String(html);
-  return (d.textContent || d.innerText || '').trim();
-}
-
-async function fetchAndLoadRssViaRss2Json(feedUrl){
-  const statusEl = document.getElementById('rssStatus');
-  const listEl = document.getElementById('rssFeedList');
-  const targetUrl = (feedUrl || '').trim();
-  if(!targetUrl){
-    toast('Select or enter an RSS feed URL first.', 'warn');
-    return;
-  }
-
-  if(statusEl) statusEl.textContent = 'Fetching & loading ' + targetUrl + ' via https://api.rss2json.com/v1/api.json …';
-  if(listEl) listEl.innerHTML = '<div class="station-list__empty"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading RSS items…</div>';
-
-  const rss2jsonEndpoint = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(targetUrl);
-  let data = null;
-
-  try{
-    data = await apiFetchJson(rss2jsonEndpoint, 12000);
-  }catch(_){
-    data = null;
-  }
-
-  if(data && data.status === 'ok' && Array.isArray(data.items) && data.items.length){
-    renderRssItems(data.items, (data.feed && data.feed.title) || targetUrl, 'api.rss2json.com');
-    if(statusEl) statusEl.textContent = '✓ Loaded ' + data.items.length + ' items from "' + ((data.feed && data.feed.title) || targetUrl) + '" via api.rss2json.com';
-    toast('Loaded ' + data.items.length + ' RSS items.', 'ok');
-    return;
-  }
-
-  /* Fallback: convert page/feed via Jina Reader + rss2json / AI item parser if direct feed needs extraction */
-  try{
-    if(statusEl) statusEl.textContent = 'Resolving feed & entries via rss2json / reader…';
-    const pageText = await jinaRead(targetUrl);
-    const rssMatch = pageText.match(/https?:\/\/[^\s"'<>]+(?:rss|xml|feed)[^\s"'<>]*/i);
-    if(rssMatch && rssMatch[0] !== targetUrl){
-      const subData = await apiFetchJson('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rssMatch[0]), 12000);
-      if(subData && subData.status === 'ok' && Array.isArray(subData.items) && subData.items.length){
-        renderRssItems(subData.items, (subData.feed && subData.feed.title) || rssMatch[0], 'api.rss2json.com');
-        if(statusEl) statusEl.textContent = '✓ Loaded ' + subData.items.length + ' items from feed (' + rssMatch[0] + ') via api.rss2json.com';
-        toast('Loaded ' + subData.items.length + ' RSS items.', 'ok');
-        return;
-      }
-    }
-
-    const aiRes = await aiChat([
-      {
-        role: 'system',
-        content: 'Extract up to 12 news or music feed items from the provided page excerpt. Return ONLY a JSON array of objects with keys: title, link, pubDate, description. No prose.'
-      },
-      { role: 'user', content: 'Source URL: ' + targetUrl + '\n\n' + pageText.slice(0, 7000) }
-    ], { timeout: 14000, jsonMode: true });
-
-    const parsedItems = smartJsonParse(aiRes);
-    if(Array.isArray(parsedItems) && parsedItems.length){
-      renderRssItems(parsedItems, targetUrl, 'rss2json + AI feed reader');
-      if(statusEl) statusEl.textContent = '✓ Loaded ' + parsedItems.length + ' feed entries from ' + targetUrl;
-      toast('Loaded ' + parsedItems.length + ' feed items.', 'ok');
-      return;
-    }
-    throw new Error('No RSS items returned');
-  }catch(e){
-    if(listEl){
-      listEl.innerHTML = '<div class="station-list__empty"><i class="fa-solid fa-triangle-exclamation"></i> Could not parse RSS items from ' + targetUrl + ' (' + (e && e.message ? e.message : e) + ').</div>';
-    }
-    if(statusEl) statusEl.textContent = '⚠ RSS load notice: ' + (e && e.message ? e.message : e);
-    toast('RSS load failed for ' + targetUrl, 'warn');
-  }
-}
-
-function renderRssItems(items, feedTitle, sourceLabel){
-  const listEl = document.getElementById('rssFeedList');
-  if(!listEl) return;
-  listEl.innerHTML = '';
-
-  const frag = document.createDocumentFragment();
-  items.slice(0, 20).forEach((item, idx) => {
-    const card = document.createElement('div');
-    card.className = 'rss-item';
-
-    const titleText = stripHtmlToText(item.title) || ('Feed Item #' + (idx + 1));
-    const linkHref = (item.link && /^https?:\/\//i.test(item.link)) ? item.link : '';
-
-    if(linkHref){
-      const a = document.createElement('a');
-      a.className = 'rss-item__title';
-      a.href = linkHref;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer nofollow';
-      a.textContent = titleText;
-      card.appendChild(a);
-    } else {
-      const divTitle = document.createElement('div');
-      divTitle.className = 'rss-item__title';
-      divTitle.textContent = titleText;
-      card.appendChild(divTitle);
-    }
-
-    const meta = document.createElement('div');
-    meta.className = 'rss-item__meta';
-    const bits = [];
-    if(feedTitle) bits.push(stripHtmlToText(feedTitle));
-    if(item.pubDate) bits.push(stripHtmlToText(item.pubDate));
-    if(sourceLabel) bits.push('via ' + sourceLabel);
-    meta.textContent = bits.join(' · ');
-    card.appendChild(meta);
-
-    const descClean = stripHtmlToText(item.description || item.content || '');
-    if(descClean){
-      const desc = document.createElement('div');
-      desc.className = 'rss-item__desc';
-      desc.textContent = descClean.slice(0, 260) + (descClean.length > 260 ? '…' : '');
-      card.appendChild(desc);
-    }
-
-    frag.appendChild(card);
-  });
-
-  listEl.appendChild(frag);
-}
-
-/* =====================================================================
    REALTIME LRCLIB LYRICS & METADATA LOOKUP (FULL + SNIPPET + SYNCED)
    ===================================================================== */
 function parseSyncedLrc(synced){
@@ -4421,7 +4258,7 @@ async function convertLocalFile(){
 }
 
 /* =====================================================================
-   NEURAL AUDIO LAB & LYRICS / TRANSLATE / AI LYRICS / SUMMARIZER / RSS STUDIO
+   NEURAL AUDIO LAB & LYRICS / TRANSLATE / AI LYRICS / SUMMARIZER STUDIO
    ===================================================================== */
 let _sttPipeline = null;
 let _sttModelName = '';
@@ -4430,7 +4267,7 @@ function switchStudioTab(tabName){
   document.querySelectorAll('#studioTabs .studio-tab').forEach(btn => {
     btn.classList.toggle('is-active', btn.dataset.studioTab === tabName);
   });
-  ['lab', 'lyrics', 'ai-lyrics', 'summarizer', 'rss'].forEach(id => {
+  ['lab', 'lyrics', 'ai-lyrics', 'summarizer'].forEach(id => {
     const pane = document.getElementById('tab-' + id);
     if(pane) pane.hidden = (id !== tabName);
   });
@@ -5679,7 +5516,7 @@ function wireControls(){
     });
   });
 
-  /* Studio Tabs: Audio Lab | Lyrics & Translate | AI Lyrics | Summarizer | RSS Feeds */
+  /* Studio Tabs: Audio Lab | Lyrics & Translate | AI Lyrics | Summarizer */
   document.querySelectorAll('#studioTabs .studio-tab').forEach(tabBtn => {
     tabBtn.addEventListener('click', () => {
       switchStudioTab(tabBtn.dataset.studioTab);
@@ -5749,27 +5586,6 @@ function wireControls(){
   document.getElementById('sumCustomBtn').addEventListener('click', () => runDedicatedSummarizer('custom'));
   document.getElementById('sumCustomUrlOrText').addEventListener('keydown', e => {
     if(e.key === 'Enter') runDedicatedSummarizer('custom');
-  });
-
-  /* RSS Feeds Tab wiring via api.rss2json.com */
-  document.getElementById('fetchRssBtn').addEventListener('click', () => {
-    const sel = document.getElementById('rssSourceSelect');
-    fetchAndLoadRssViaRss2Json(sel ? sel.value : '');
-  });
-  document.getElementById('loadCustomRssBtn').addEventListener('click', () => {
-    const inp = document.getElementById('rssCustomUrlInput');
-    fetchAndLoadRssViaRss2Json(inp ? inp.value.trim() : '');
-  });
-  document.getElementById('rssCustomUrlInput').addEventListener('keydown', e => {
-    if(e.key === 'Enter') fetchAndLoadRssViaRss2Json(e.target.value.trim());
-  });
-  document.querySelectorAll('#rssQuickSources .chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      const url = chip.dataset.rss;
-      const sel = document.getElementById('rssSourceSelect');
-      if(sel) sel.value = url;
-      fetchAndLoadRssViaRss2Json(url);
-    });
   });
 
   state.viz.onFps = (fps)=>{
