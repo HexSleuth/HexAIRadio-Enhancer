@@ -7,6 +7,10 @@
 <meta name="theme-color" content="#4b6bfb">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HexRadioEnhancer">
+<link rel="manifest" id="pwa-manifest" href="">
+<link rel="apple-touch-icon" id="pwa-apple-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='38' fill='%234b6bfb'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='108'>🎛️</text></svg>">
 <title>HexRadioEnhancer — Visualizer Studio</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎛️</text></svg>">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -232,6 +236,17 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
 .lyrics-pane__head{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--p);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .lyrics-line{padding:2px 4px;border-radius:5px;transition:background .15s}
 .lyrics-line.is-now{background:color-mix(in srgb,var(--p) 22%,transparent);font-weight:700;color:var(--p)}
+
+/* === PWA Install Notification (Strictly follows System Theme UI) === */
+.pwa-install-banner{position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom,14px));z-index:950;display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--b2);color:var(--bc);border:1px solid var(--tw-border);border-left:4px solid var(--p);border-radius:var(--rounded-box);box-shadow:var(--tw-shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:pwaSlideUp .28s ease;transition:background .25s,border-color .25s,color .25s}
+@media(min-width:640px){.pwa-install-banner{left:20px;right:auto;bottom:20px;max-width:420px;width:calc(100% - 40px)}}
+.pwa-install-banner__icon{width:42px;height:42px;flex:0 0 42px;border-radius:10px;background:linear-gradient(135deg,var(--p),var(--a));color:var(--pc);display:grid;place-items:center;font-size:1.15rem;box-shadow:0 4px 12px color-mix(in srgb,var(--p) 30%,transparent)}
+.pwa-install-banner__body{flex:1;min-width:0}
+.pwa-install-banner__title{font-size:.86rem;font-weight:700;color:var(--bc);line-height:1.25}
+.pwa-install-banner__desc{font-size:.73rem;color:var(--tw-muted);margin-top:2px;line-height:1.35}
+.pwa-install-banner__actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.pwa-install-banner__actions .btn{min-height:34px;padding:6px 12px;font-size:.76rem}
+@keyframes pwaSlideUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -1058,6 +1073,19 @@ img{max-width:100%;display:block}a{color:var(--p)}[hidden]{display:none!importan
     </section>
   </main>
   <div id="toasts" class="toasts"></div>
+
+  <!-- Non-intrusive PWA Install Notification (Strictly follows System Theme UI) -->
+  <div id="pwaInstallBanner" class="pwa-install-banner" role="dialog" aria-label="Install HexRadioEnhancer App" hidden>
+    <div class="pwa-install-banner__icon"><i class="fa-solid fa-tower-cell"></i></div>
+    <div class="pwa-install-banner__body">
+      <div class="pwa-install-banner__title" id="pwaInstallTitle">Install HexRadioEnhancer</div>
+      <div class="pwa-install-banner__desc" id="pwaInstallDesc">Add to your device for standalone playback &amp; offline support.</div>
+    </div>
+    <div class="pwa-install-banner__actions">
+      <button id="pwaInstallBtn" class="btn btn--primary"><i class="fa-solid fa-download"></i> Install App</button>
+      <button id="pwaDismissBtn" class="btn" aria-label="Dismiss install prompt">Later</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -1400,6 +1428,7 @@ function notifyThemeChange(){
   requestAnimationFrame(() => {
     try{
       if(state && state.viz && state.viz.onThemeChange) state.viz.onThemeChange();
+      if(window.__HexPWASyncTheme) window.__HexPWASyncTheme();
     }catch(_){}
   });
 }
@@ -5639,6 +5668,315 @@ if(document.readyState === 'loading'){
   init();
 }
 
+})();
+</script>
+
+<!-- ================= PWA MANIFEST, SERVICE WORKER & THEME-SYNCED INSTALL NOTIFICATION ================= -->
+<script>
+(function () {
+  'use strict';
+
+  var PROD_ORIGIN = 'https://hexsleuth.github.io';
+  var PROD_URL = 'https://hexsleuth.github.io/HexAIRadio-Enhancer/';
+  var isProd = location.origin === PROD_ORIGIN;
+  var baseUrl = isProd ? PROD_URL : './';
+
+  var manifestBlobUrl = null;
+  var deferredPrompt = null;
+  var bannerDismissed = false;
+
+  /* Read active System Theme UI CSS variables */
+  function readThemeVars() {
+    var cs = getComputedStyle(document.documentElement);
+    return {
+      primary: (cs.getPropertyValue('--p') || '#4b6bfb').trim(),
+      primaryContent: (cs.getPropertyValue('--pc') || '#ffffff').trim(),
+      accent: (cs.getPropertyValue('--a') || '#67cba0').trim(),
+      bg: (cs.getPropertyValue('--b1') || '#ffffff').trim(),
+      surface: (cs.getPropertyValue('--b2') || '#f2f2f2').trim(),
+      text: (cs.getPropertyValue('--bc') || '#181a2a').trim()
+    };
+  }
+
+  /* Generate crisp PNG icons (any & maskable) dynamically via Canvas */
+  function generatePngIcon(size, maskable, primary, accent) {
+    try {
+      var canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      var ctx = canvas.getContext('2d');
+
+      var grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, primary || '#4b6bfb');
+      grad.addColorStop(1, accent || '#67cba0');
+      ctx.fillStyle = grad;
+
+      if (maskable) {
+        ctx.fillRect(0, 0, size, size);
+      } else {
+        var r = size * 0.2;
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(size - r, 0);
+        ctx.quadraticCurveTo(size, 0, size, r);
+        ctx.lineTo(size, size - r);
+        ctx.quadraticCurveTo(size, size, size - r, size);
+        ctx.lineTo(r, size);
+        ctx.quadraticCurveTo(0, size, 0, size - r);
+        ctx.lineTo(0, r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      /* Draw centered radio tower / waveform emblem */
+      var cx = size / 2;
+      var cy = size / 2;
+      var scale = maskable ? 0.62 : 0.72;
+      ctx.strokeStyle = '#ffffff';
+      ctx.fillStyle = '#ffffff';
+      ctx.lineWidth = Math.max(4, size * 0.045 * scale);
+      ctx.lineCap = 'round';
+
+      var bars = [0.22, 0.42, 0.68, 0.48, 0.3];
+      var totalW = size * 0.56 * scale;
+      var step = totalW / (bars.length - 1);
+      var startX = cx - totalW / 2;
+
+      for (var i = 0; i < bars.length; i++) {
+        var bh = size * bars[i] * scale;
+        var bx = startX + i * step;
+        ctx.beginPath();
+        ctx.moveTo(bx, cy - bh / 2);
+        ctx.lineTo(bx, cy + bh / 2);
+        ctx.stroke();
+      }
+
+      return canvas.toDataURL('image/png');
+    } catch (_) {
+      return "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' fill='%234b6bfb'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='96'>🎛️</text></svg>";
+    }
+  }
+
+  /* Build & attach dynamic Web App Manifest synced to System Theme UI */
+  function updateManifest() {
+    var t = readThemeVars();
+    var icon192 = generatePngIcon(192, false, t.primary, t.accent);
+    var icon512 = generatePngIcon(512, false, t.primary, t.accent);
+    var mask192 = generatePngIcon(192, true, t.primary, t.accent);
+    var mask512 = generatePngIcon(512, true, t.primary, t.accent);
+
+    var shortcutIcon = [{ src: icon192, sizes: '192x192', type: 'image/png' }];
+
+    var manifest = {
+      id: isProd ? PROD_URL : './',
+      name: 'HexRadioEnhancer — Visualizer Studio',
+      short_name: 'HexRadio',
+      description: 'Worldwide radio player with theme-aware 18-preset visualizer, real-time HD DSP enhancer, WebM export, FFmpeg.wasm capture, and AI Acoustic Tuner.',
+      start_url: baseUrl,
+      scope: baseUrl,
+      display: 'standalone',
+      display_override: ['window-controls-overlay', 'standalone', 'minimal-ui'],
+      orientation: 'any',
+      theme_color: t.primary,
+      background_color: t.bg,
+      categories: ['music', 'entertainment', 'utilities'],
+      icons: [
+        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: mask192, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+        { src: mask512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      ],
+      shortcuts: [
+        {
+          name: 'Now Playing',
+          short_name: 'Player',
+          description: 'Open the live radio player',
+          url: baseUrl + '#player',
+          icons: shortcutIcon
+        },
+        {
+          name: 'Visualizer Studio',
+          short_name: 'Visualizer',
+          description: 'Jump to the 18-preset visualizer',
+          url: baseUrl + '#visualizer',
+          icons: shortcutIcon
+        },
+        {
+          name: 'AI Acoustic Tuner',
+          short_name: 'AI Tuner',
+          description: 'Auto-tune EQ & spatial DSP with AI',
+          url: baseUrl + '#ai-tuner',
+          icons: shortcutIcon
+        }
+      ]
+    };
+
+    try {
+      if (manifestBlobUrl) URL.revokeObjectURL(manifestBlobUrl);
+      var blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      manifestBlobUrl = URL.createObjectURL(blob);
+      var link = document.getElementById('pwa-manifest');
+      if (link) link.setAttribute('href', manifestBlobUrl);
+
+      var appleIcon = document.getElementById('pwa-apple-icon');
+      if (appleIcon) appleIcon.setAttribute('href', icon192);
+
+      var metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', t.primary);
+    } catch (_) {}
+  }
+
+  /* Register inline Service Worker via Blob URL for offline & install support */
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+      return;
+    }
+    var swCode = [
+      "const CACHE_NAME = 'hexradio-pwa-v1';",
+      "self.addEventListener('install', (event) => {",
+      "  self.skipWaiting();",
+      "});",
+      "self.addEventListener('activate', (event) => {",
+      "  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim()));",
+      "});",
+      "self.addEventListener('fetch', (event) => {",
+      "  if (event.request.method !== 'GET') return;",
+      "  const url = event.request.url;",
+      "  if (url.includes('.m3u8') || url.includes('.mpd') || url.includes('radio-browser') || url.includes('pollinations') || url.includes('lrclib') || url.includes('corsproxy')) return;",
+      "  event.respondWith(",
+      "    fetch(event.request).then((res) => {",
+      "      if (res && res.status === 200 && res.type === 'basic') {",
+      "        const copy = res.clone();",
+      "        caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});",
+      "      }",
+      "      return res;",
+      "    }).catch(() => caches.match(event.request))",
+      "  );",
+      "});",
+      "self.addEventListener('notificationclick', (event) => {",
+      "  event.notification.close();",
+      "  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {",
+      "    for (const c of clients) { if ('focus' in c) return c.focus(); }",
+      "    if (self.clients.openWindow) return self.clients.openWindow('./');",
+      "  }));",
+      "});"
+    ].join('\n');
+
+    try {
+      var swBlob = new Blob([swCode], { type: 'application/javascript' });
+      var swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(function () {});
+    } catch (_) {}
+  }
+
+  /* Custom PWA Install Notification UI Helpers */
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
+  function isIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  }
+
+  function showBanner(title, desc, showInstallBtn) {
+    if (bannerDismissed || isStandalone()) return;
+    var banner = document.getElementById('pwaInstallBanner');
+    var titleEl = document.getElementById('pwaInstallTitle');
+    var descEl = document.getElementById('pwaInstallDesc');
+    var btn = document.getElementById('pwaInstallBtn');
+    if (!banner) return;
+    if (titleEl && title) titleEl.textContent = title;
+    if (descEl && desc) descEl.textContent = desc;
+    if (btn) btn.hidden = !showInstallBtn;
+    banner.hidden = false;
+  }
+
+  function hideBanner() {
+    var banner = document.getElementById('pwaInstallBanner');
+    if (banner) banner.hidden = true;
+  }
+
+  function wireInstallBanner() {
+    var installBtn = document.getElementById('pwaInstallBtn');
+    var dismissBtn = document.getElementById('pwaDismissBtn');
+
+    if (installBtn) {
+      installBtn.addEventListener('click', function () {
+        if (!deferredPrompt) {
+          hideBanner();
+          return;
+        }
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function () {
+          deferredPrompt = null;
+          hideBanner();
+        }).catch(function () {
+          deferredPrompt = null;
+          hideBanner();
+        });
+      });
+    }
+
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', function () {
+        bannerDismissed = true;
+        hideBanner();
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      showBanner(
+        'Install HexRadioEnhancer',
+        'Install on your device for standalone mode, faster launch & offline support.',
+        true
+      );
+    });
+
+    window.addEventListener('appinstalled', function () {
+      deferredPrompt = null;
+      hideBanner();
+      var toasts = document.getElementById('toasts');
+      if (toasts) {
+        var el = document.createElement('div');
+        el.className = 'toast toast--ok';
+        el.textContent = '✓ HexRadioEnhancer installed successfully!';
+        toasts.appendChild(el);
+        setTimeout(function () { el.remove(); }, 4500);
+      }
+    });
+
+    /* iOS Safari Add to Home Screen instruction fallback */
+    if (isIOS() && !isStandalone()) {
+      setTimeout(function () {
+        if (!deferredPrompt && !bannerDismissed) {
+          showBanner(
+            'Add to Home Screen',
+            'Tap Share (⎋) then "Add to Home Screen" to install HexRadioEnhancer.',
+            false
+          );
+        }
+      }, 2200);
+    }
+  }
+
+  /* Expose theme-sync hook for applySystemTheme / applyCustomColors */
+  window.__HexPWASyncTheme = updateManifest;
+
+  function bootPWA() {
+    updateManifest();
+    registerServiceWorker();
+    wireInstallBanner();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootPWA);
+  } else {
+    bootPWA();
+  }
 })();
 </script>
 
